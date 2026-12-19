@@ -73,7 +73,7 @@ body::before{
 .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:22px 20px calc(64px + env(safe-area-inset-bottom))}
 
 /* 상단 */
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 /* 상단 로고: 누르면 오늘(홈)으로 이동, 금빛 그라데이션·반짝임 */
 .brand{display:inline-flex;align-items:center;min-height:44px;padding:4px 10px 4px 4px;margin-left:-4px;background:none;border:0;border-radius:12px;
   font-family:var(--serif);font-size:19px;font-weight:600;letter-spacing:.1em;color:#ffe7ad;cursor:pointer;position:relative;
@@ -703,7 +703,7 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 #setup{
   position:fixed;inset:0;z-index:20;display:none;
   background:radial-gradient(120% 60% at 50% 0%, #1d2a5e 0%, #0a1029 55%, #070b1c 100%);
-  overflow:auto;padding:calc(34px + env(safe-area-inset-top)) 22px calc(34px + env(safe-area-inset-bottom));
+  overflow:auto;padding:calc(34px + env(safe-area-inset-top)) 22px calc(72px + env(safe-area-inset-bottom));
 }
 #setup.show{display:block}
 .setup-in{max-width:420px;margin:0 auto}
@@ -888,6 +888,36 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 /* 나에 대해 4개 탭(토정비결 포함)과 재미로 보기 5개 탭이 360px 한 줄에 들어가도록 탭 글씨 살짝 조정 */
 .seg-row-4 .seg{font-size:12px;letter-spacing:-.05em;padding-left:0;padding-right:0}
 .seg-row-5 .seg{font-size:11.5px;letter-spacing:-.07em;padding-left:0;padding-right:0}
+/* 앨리스속눈썹으로 돌아가기: 상단 칩 · 맨 아래 푸터 · 첫 방문 입력 화면 링크 */
+.back-home{display:inline-flex;align-items:center;gap:5px;flex:none;min-height:40px;padding:7px 12px 7px 11px;
+  border:1px solid var(--line2);border-radius:999px;background:linear-gradient(180deg,rgba(227,200,139,.13),rgba(227,200,139,.03));
+  font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:-.01em;color:#f2d996;text-decoration:none;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s,transform .15s}
+.back-home:hover{background:rgba(227,200,139,.17);border-color:var(--gold)}
+.back-home:active{transform:scale(.96);background:rgba(227,200,139,.24);border-color:var(--gold)}
+.back-home:focus-visible{outline:2px solid rgba(227,200,139,.75);outline-offset:2px}
+.back-home .bh-a{font-size:13px;line-height:1;color:var(--gold)}
+@media (max-width:430px){.brand-sub{display:none}}
+@media (max-width:379px){.back-home{font-size:12px;padding:7px 10px 7px 9px;min-height:38px}.brand{font-size:18px}}
+
+.site-foot{margin:30px 0 0;padding-top:22px;border-top:1px solid var(--line);text-align:center}
+.foot-home{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:12px 24px 13px;
+  border:1px solid var(--line2);border-radius:14px;text-decoration:none;
+  background:linear-gradient(180deg,rgba(227,200,139,.11),rgba(227,200,139,.02));
+  -webkit-tap-highlight-color:transparent;transition:background .15s,border-color .15s}
+.foot-home:hover{background:rgba(227,200,139,.15);border-color:var(--gold)}
+.foot-home:active{background:rgba(227,200,139,.22)}
+.foot-home:focus-visible{outline:2px solid rgba(227,200,139,.75);outline-offset:3px}
+.foot-home-k{font-family:var(--serif);font-size:15.5px;font-weight:600;letter-spacing:.05em;color:#ffe7ad}
+.foot-home-s{font-size:12.5px;color:#d8c9a6;letter-spacing:.02em}
+.foot-home-s b{color:var(--gold);font-weight:700}
+.foot-brand{margin:11px 0 0;font-size:11.5px;letter-spacing:.04em;color:#7c84a3}
+
+.setup-top{display:flex;justify-content:flex-end;margin:0 0 2px}
+.setup-back{display:inline-flex;align-items:center;gap:5px;margin:6px 0 0;min-height:44px;padding:6px 2px;
+  font-size:13px;color:var(--gold-dim);text-decoration:underline;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}
+.setup-back:hover{color:#ffe7ad}
+.setup-back:focus-visible{outline:2px solid rgba(227,200,139,.75);outline-offset:2px;border-radius:6px}
 </style>
 </head>
 <body>
@@ -903,6 +933,7 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 <div class="wrap">
   <div class="top">
     <button type="button" class="brand" id="brand-home" aria-label="앨리스 사주 — 오늘 홈으로 이동"><img class="brand-ic" src="icon-192.png" alt=""><span class="brand-name">앨리스 사주</span><i class="brand-spk" aria-hidden="true">✦</i><span class="brand-sub">오늘의 기운</span></button>
+    <a class="back-home" href="https://alice-eyelash.pages.dev/" aria-label="앨리스속눈썹 공식 홈페이지로 돌아가기"><span class="bh-a" aria-hidden="true">←</span>앨리스속눈썹</a>
   </div>
 
   <nav class="segs">
@@ -924,10 +955,19 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
   </nav>
 
   <div id="view"></div>
+
+  <footer class="site-foot">
+    <a class="foot-home" href="https://alice-eyelash.pages.dev/">
+      <span class="foot-home-k">앨리스속눈썹 공식 홈페이지</span>
+      <span class="foot-home-s">예약하기 <b aria-hidden="true">→</b></span>
+    </a>
+    <p class="foot-brand">앨리스속눈썹 · 안산 고잔동</p>
+  </footer>
 </div>
 
 <div id="setup">
   <div class="setup-in">
+    <div class="setup-top"><a class="back-home" href="https://alice-eyelash.pages.dev/" aria-label="앨리스속눈썹 공식 홈페이지로 돌아가기"><span class="bh-a" aria-hidden="true">←</span>앨리스속눈썹</a></div>
     <h2 id="setup-title">내 사주 등록</h2>
     <p class="note">태어난 날을 넣으면 오늘의 기운과 궁합을 볼 수 있어요. 음력으로 넣으면 양력으로 바꿔서 계산하고, 입력한 정보는 이 폰에만 저장돼요.</p>
     <div class="form">
@@ -970,6 +1010,7 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
       <button id="s-save" class="btn-gold">이걸로 볼게요</button>
       <button id="s-skip" class="btn-line">오늘의 기운 먼저 볼게요</button>
     </div>
+    <a class="setup-back" href="https://alice-eyelash.pages.dev/"><span aria-hidden="true">←</span> 앨리스속눈썹 공식 홈페이지로 돌아가기</a>
   </div>
 </div>
 
