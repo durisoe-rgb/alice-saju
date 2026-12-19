@@ -776,6 +776,7 @@
     html += '<section class="panel tip"><p class="panel-k">🍀 오늘의 한마디</p><p class="panel-t script-s">' + tipText + '</p></section>';
     todayShareText = '오늘의 기운 ' + scores.all + '점' + (tone ? ' · ' + tone + '의 날' : '') + '\n' + tipText;
     html += '<button type="button" class="palm-book" id="today-share">오늘 운세 친구에게 보내기</button>';
+    if (my) html += '<p class="td-link-wrap"><button type="button" class="td-link" id="redo-me-today">✏️ 사주 다시 입력하기</button></p>';
     html += '<p class="foot">양력·절기 기준으로 계산한 재미용 풀이예요<br>입력한 생년월일은 이 폰에만 저장돼요<br>폰의 공유 버튼에서 홈 화면에 추가하면 앱처럼 열려요</p>';
 
     return html;
@@ -820,6 +821,8 @@
   function bindToday() {
     var b = document.getElementById('today-share');
     if (b) b.addEventListener('click', function () { shareOrCopy(todayShareText); });
+    var rm2 = document.getElementById('redo-me-today');
+    if (rm2) rm2.addEventListener('click', redoSaju);
     var zt = document.getElementById('zt');
     if (zt) zt.addEventListener('click', function (ev) {
       var t = ev.target;
@@ -1257,11 +1260,14 @@
 
     html += '<section class="panel"><p class="panel-k">📝 한 줄로 보는 나</p><p class="panel-t">' +
       '태어난 해는 ' + STEM[my.y.s] + BR[my.y.b] + '년, ' + ZODIAC[my.y.b] + '띠예요. ' +
-      '일간 ' + STEM[my.d.s] + '의 기운이 이 사주의 중심이고, 그 위에 월과 시의 기운이 얹혀 있어요.</p>' +
-      '<button id="edit-me" class="btn-line">내 정보 고치기</button></section>';
+      '일간 ' + STEM[my.d.s] + '의 기운이 이 사주의 중심이고, 그 위에 월과 시의 기운이 얹혀 있어요.</p></section>';
 
     html += daewoonSection();
     html += seunSection();
+
+    html += '<section class="panel redo-panel" style="text-align:center"><p class="panel-k redo-k">✏️ 사주 다시 입력하기</p>' +
+      '<p class="panel-t">이름이나 생년월일, 태어난 시간을 새로 넣고 싶으면 여기서 다시 입력할 수 있어요. 오늘 뽑은 타로 같은 다른 기록은 그대로 남아요.</p>' +
+      '<button type="button" class="btn-gold" id="redo-me">사주 다시 입력하기</button></section>';
 
     html += '<p class="foot">절기 시각은 하루 단위로 근사했어요. 태어난 날 절기와 겹치면 하루 차이가 날 수 있어요</p>';
     return html;
@@ -2900,6 +2906,8 @@
   function bindSaju() {
     var e = document.getElementById('edit-me');
     if (e) e.addEventListener('click', function () { openSetup(true); });
+    var rm = document.getElementById('redo-me');
+    if (rm) rm.addEventListener('click', redoSaju);
 
     var dwFlow = document.getElementById('dw-flow');
     if (dwFlow) {
@@ -2953,6 +2961,15 @@
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].getAttribute('data-g') === g);
     }
+  }
+
+  /* 사주 다시 입력하기: 한 번 확인한 뒤 기존 값이 채워진 입력 화면으로 (사주 값만 새로 받고 타로 등 다른 기록은 그대로) */
+  function redoSaju() {
+    var msg = '사주를 다시 입력할까요?\n지금 넣은 이름·생년월일·시간을 새로 넣게 돼요. 오늘 뽑은 타로 같은 다른 기록은 그대로 남아요.';
+    var ok = true;
+    if (window.confirm) { try { ok = window.confirm(msg); } catch (e) { ok = true; } }
+    if (!ok) return;
+    openSetup(true);
   }
 
   function openSetup(edit) {
