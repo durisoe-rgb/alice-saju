@@ -2442,6 +2442,36 @@
     });
   }
 
+  /* 점수 막대: 처음엔 비어 있고, 화면 가운데 부근에 들어오는 순간 .play를 붙여
+     0에서부터 차례로 차오르며 반짝이게. 탭을 열 때마다 막대 노드가 새로 만들어지므로 그때마다 다시 재생된다. */
+  var barIO = null, barMO = null;
+  function armBars() {
+    var root = document.getElementById('view'); if (!root) return;
+    var bars = root.querySelectorAll('.bar'), i;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (i = 0; i < bars.length; i++) {
+      var b = bars[i];
+      if (b.getAttribute('data-bw')) continue;
+      if (b.querySelector && !b.querySelector('i.on')) continue;
+      b.setAttribute('data-bw', '1');
+      if (calm || !window.IntersectionObserver) { b.classList.add('play'); continue; }
+      if (!barIO) barIO = new window.IntersectionObserver(function (ents) {
+        for (var k = 0; k < ents.length; k++) {
+          if (ents[k].isIntersecting) { ents[k].target.classList.add('play'); barIO.unobserve(ents[k].target); }
+        }
+      }, { threshold: 0.2, rootMargin: '-8% 0px -12% 0px' });
+      barIO.observe(b);
+    }
+  }
+  function watchBars() {
+    armBars();
+    var root = document.getElementById('view');
+    if (root && window.MutationObserver && !barMO) {
+      barMO = new window.MutationObserver(function () { armBars(); });
+      barMO.observe(root, { childList: true, subtree: true });
+    }
+  }
+
   function show(tab) {
     current = tab;
     try { sessionStorage.setItem('saju.tab', tab); } catch (e) { }
@@ -2467,6 +2497,7 @@
     else { view.innerHTML = renderSaju(); bindSaju(); }
     var navs = document.querySelectorAll('.seg');
     for (var i = 0; i < navs.length; i++) navs[i].classList.toggle('on', navs[i].getAttribute('data-tab') === tab);
+    watchBars();
     window.scrollTo(0, 0);
   }
 
