@@ -318,8 +318,15 @@
   function shareOrCopy(text) {
     var full = text + '\n' + SHARE_URL;
     if (navigator.share) {
-      navigator.share({ title: '앨리스 사주 — 오늘의 기운', text: text, url: SHARE_URL }).catch(function () { });
-      return;
+      var pr = null;
+      try { pr = navigator.share({ title: '앨리스 사주 — 오늘의 기운', text: text, url: SHARE_URL }); } catch (e) { pr = null; }
+      if (pr && pr.then) {
+        pr.then(function () { toast('공유했어요'); }, function (err) {
+          if (err && err.name === 'AbortError') return;
+          copyText(full);
+        });
+        return;
+      }
     }
     copyText(full);
   }
