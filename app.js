@@ -730,6 +730,7 @@
 
   /* ---------- 타로 ---------- */
   var tarotState = { date: '', idx: -1 };
+  var TAROT_SPIN_MS = 1700; /* 카드가 빙글빙글 돌았다가 멈추기까지 (index.html tarotSpin 길이와 같게) */
 
   function renderTarot() {
     var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
@@ -772,11 +773,15 @@
       set(key, String(idx));
       var wrap = document.querySelector('.tarot-wrap');
       if (wrap) wrap.classList.add('drawing');
+      /* 살짝 모았다가 카드를 빙글빙글 돌려 앞면에서 멈춘다 (회전은 CSS tarotSpin) */
       setTimeout(function () {
-        btn.classList.add('show');
-        if (wrap) wrap.classList.add('revealed');
-      }, 220);
-      setTimeout(function () { show('tarot'); }, 220 + 1650);
+        btn.classList.add('spin');
+        if (wrap) wrap.classList.add('spinning');
+      }, 240);
+      setTimeout(function () {
+        if (wrap) { wrap.classList.remove('spinning'); wrap.classList.add('revealed'); }
+      }, 240 + TAROT_SPIN_MS);
+      setTimeout(function () { show('tarot'); }, 240 + TAROT_SPIN_MS + 1500);
     });
   }
 
