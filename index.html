@@ -374,7 +374,7 @@ input:focus{outline:none;border-color:var(--gold)}
 
 /* 타로 */
 .tarot-wrap{display:flex;justify-content:center;margin:8px 0 22px;position:relative}
-.tarot-hold{perspective:1400px;display:flex;align-items:center;justify-content:center;justify-content:center;position:relative;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.tarot-hold{perspective:1400px;display:flex;align-items:center;justify-content:center;justify-content:center;position:relative;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s ease}
 .tarot-wrap.drawing .tarot-hold{transform:translateY(-12px) scale(1.05)}
 .tarot-wrap.revealed .tarot-hold{transform:translateY(0) scale(1.02)}
 .halo{
@@ -406,6 +406,20 @@ input:focus{outline:none;border-color:var(--gold)}
 }
 .tarot-wrap.spinning .halo{animation:haloPulse .42s ease-in-out infinite}
 .tarot-wrap.spinning .tarot-hold{transform:translateY(-14px) scale(1.06)}
+
+/* 타로 카드 더미(수집장): 뒷면 카드를 부채꼴로 펼치고, 뽑으면 한 장이 가운데로 올라와 돈다 */
+.tarot-deck{position:absolute;left:0;right:0;top:50%;height:206px;margin:-103px auto 0;max-width:330px;pointer-events:none;
+  transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.25,1),filter .5s ease}
+.td-card{position:absolute;left:50%;bottom:8px;width:86px;height:137px;margin-left:-43px;border-radius:8px;overflow:hidden;
+  transform-origin:50% 120%;transform:translateY(var(--y,0px)) rotate(var(--r,0deg));
+  box-shadow:0 8px 18px rgba(0,0,0,.5);animation:tdIn .55s cubic-bezier(.2,.8,.25,1) both}
+.td-card .face{position:absolute;inset:0;border-radius:8px}
+.td-card .face.back{box-shadow:none}
+@keyframes tdIn{0%{opacity:0;transform:translateY(26px) rotate(0deg) scale(.9)}100%{opacity:1;transform:translateY(var(--y,0px)) rotate(var(--r,0deg)) scale(1)}}
+.tarot-wrap.picking .tarot-deck,.tarot-wrap.revealed .tarot-deck{opacity:.16;transform:translateY(26px) scale(.86);filter:blur(1.5px)}
+.tarot-wrap.drawn .tarot-deck{opacity:.18;transform:translateY(18px) scale(.9)}
+.tarot-wrap:not(.drawn):not(.picking) .tarot-hold{opacity:0;pointer-events:none;transform:translateY(28px) scale(.6)}
+.tarot-wrap.picking ~ #drawBtn,.tarot-wrap.picking ~ #tarot-cancel{opacity:.35;pointer-events:none}
 .face{
   position:absolute;inset:0;border-radius:11px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:block;overflow:hidden;
@@ -502,6 +516,8 @@ input:focus{outline:none;border-color:var(--gold)}
   .tarot-wrap.spinning .halo{animation:none!important}
   .tarot-wrap.spinning .tarot-hold{transform:none}
   .tc-img,.tc-numtop,.tc-cap{transition:none!important}
+  .td-card{animation:none!important}
+  .tarot-deck{transition:none!important}
   .tarot-hold{transition:none}
 }
 /* 별자리 그림 */
@@ -836,6 +852,6 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

@@ -841,25 +841,42 @@
   var tarotState = { date: '', idx: -1 };
   var TAROT_SPIN_MS = 1700; /* 카드가 빙글빙글 돌았다가 멈추기까지 (index.html tarotSpin 길이와 같게) */
 
+  var tarotRedo = false;   /* 오늘 카드를 이미 뽑은 뒤 '다시 뽑기'로 카드 더미를 다시 연 상태 */
+
+  /* 카드 더미(수집장): 타로 카드 뒷면 9장을 부채꼴로 펼쳐 보여 준다 */
+  function tarotDeckHtml() {
+    var n = 9, half = (n - 1) / 2, out = '<div class="tarot-deck" aria-hidden="true">';
+    for (var i = 0; i < n; i++) {
+      var k = i - half;
+      var r = (k * 8).toFixed(1), y = Math.round(Math.abs(k) * Math.abs(k) * 1.7), z = 10 - Math.round(Math.abs(k));
+      out += '<div class="td-card" style="--r:' + r + 'deg;--y:' + y + 'px;z-index:' + z + ';animation-delay:' + (i * 0.05).toFixed(2) + 's">' +
+        '<div class="face back">' + tarotBackSvg() + '</div></div>';
+    }
+    return out + '</div>';
+  }
+
   function renderTarot() {
     var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
     var saved = get(key);
     var drawn = saved !== null && saved !== undefined;
 
     var html = '<div class="hero"><p class="kicker">하루 한 장</p><h1 class="script">오늘의 타로</h1>' +
-      '<p class="sub">마음속으로 질문을 하나 정하고 카드를 눌러 보세요</p></div>';
-    html = html.replace('마음속', '마음속');
+      '<p class="sub">마음속으로 질문을 하나 정하고 카드 더미에서 한 장을 뽑아 보세요</p></div>';
 
-    if (drawn) {
+    if (drawn && !tarotRedo) {
       var idx = parseInt(saved, 10);
       var t = TAROT[idx];
-      html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(idx, { show: true, replay: true }) + '</div>';
+      html += '<div class="tarot-wrap drawn"><span class="halo"></span>' + tarotBurstHtml() + tarotDeckHtml() + tarotCardHtml(idx, { show: true, replay: true }) + '</div>';
       html += '<section class="panel"><p class="panel-k">🔮 오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
+      html += '<button type="button" class="palm-book" id="tarot-redo">🎴 다시 뽑기</button>';
       html += '<button type="button" class="palm-book" id="tarot-share">오늘의 카드 친구에게 보내기</button>';
-      html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요</p>';
+      html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요<br>앞면 카드를 누르면 다시 돌아가고, 다시 뽑기로 카드 더미를 열 수 있어요</p>';
     } else {
-      html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(0, { show: false, button: true }) + '</div>';
-      html += '<p class="foot">카드를 누르면 오늘의 카드가 열려요</p>';
+      if (drawn) html += '<p class="foot" style="margin:0 0 8px">오늘 뽑은 카드를 다시 열어요</p>';
+      html += '<div class="tarot-wrap deck"><span class="halo"></span>' + tarotBurstHtml() + tarotDeckHtml() + tarotCardHtml(0, { show: false }) + '</div>';
+      html += '<button type="button" class="btn-gold" id="drawBtn">🃏 카드 뽑기</button>';
+      html += drawn ? '<button type="button" class="btn-line" id="tarot-cancel">뽑아 둔 카드 보기</button>'
+        : '<p class="foot">카드 더미에서 오늘의 카드 한 장이 뽑혀요</p>';
     }
     return html;
   }
@@ -885,6 +902,7 @@
         if (wrap) { wrap.classList.remove('spinning'); wrap.classList.add('revealed'); }
       }, (windup || 0) + TAROT_SPIN_MS);
     }
+    /* 카드 더미에서 한 장 뽑기: 오늘의 카드는 날짜+내 기둥으로 정해지므로 하루 동안 같은 카드 */
     var btn = document.getElementById('drawBtn');
     if (btn) btn.addEventListener('click', function () {
       if (btn.getAttribute('data-busy')) return;
@@ -892,10 +910,18 @@
       var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
       var total = jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()) + (my ? my.di : 11);
       var idx = total % 22;
-      set(key, String(idx));
-      spinCard(btn, document.querySelector('.tarot-wrap'), 240);
-      setTimeout(function () { show('tarot'); }, 240 + TAROT_SPIN_MS + 1500);
+      var savedNow = get(key);
+      if (savedNow === null || savedNow === undefined || savedNow === '') set(key, String(idx));   /* 이미 뽑은 카드는 그대로 둔다 */
+      var wrap = document.querySelector('.tarot-wrap');
+      var card = wrap ? wrap.querySelector('.tarot-card') : null;
+      if (wrap) wrap.classList.add('picking');
+      spinCard(card, wrap, 240);
+      setTimeout(function () { tarotRedo = false; show('tarot'); }, 240 + TAROT_SPIN_MS + 1500);
     });
+    var redo = document.getElementById('tarot-redo');
+    if (redo) redo.addEventListener('click', function () { tarotRedo = true; show('tarot'); });
+    var cancel = document.getElementById('tarot-cancel');
+    if (cancel) cancel.addEventListener('click', function () { tarotRedo = false; show('tarot'); });
     /* 이미 뽑은 앞면 카드를 눌러도 매번 다시 빙글빙글 돌아 해석을 보여 준다 */
     var rp = document.getElementById('tarot-replay');
     if (rp) rp.addEventListener('click', function () {
