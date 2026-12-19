@@ -15,6 +15,23 @@
 
   var TODAY = new Date();
 
+  /* 점수 높낮이: 0.7 이상 높음(hi), 0.45 미만 낮음(lo) */
+  function scLvl(s, max) {
+    var p = max ? (Number(s) / max) : 0;
+    if (!isFinite(p)) return '';
+    return p >= 0.7 ? 'hi' : (p < 0.45 ? 'lo' : 'mid');
+  }
+  function palmEmoji(name) {
+    var n = String(name || '');
+    if (n.indexOf('생명') >= 0) return '🌱';
+    if (n.indexOf('두뇌') >= 0) return '🧠';
+    if (n.indexOf('감정') >= 0) return '💗';
+    if (n.indexOf('운명') >= 0) return '🧭';
+    if (n.indexOf('재물') >= 0) return '💰';
+    if (n.indexOf('손바닥') >= 0) return '🖐';
+    return '🔮';
+  }
+
   /* ---------- 아주 작은 난수 ---------- */
   function rng(seed) {
     var a = seed >>> 0;
@@ -609,10 +626,10 @@
     var num = 1 + Math.floor(r() * 9);
 
     function bar(label, s) {
-      var segs = '';
+      var segs = '', lv = scLvl(s, 100);
       var filled = Math.round(s / 20);
       for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
-      return '<div class="row"><span class="row-l">' + label + '</span><span class="bar">' + segs +
+      return '<div class="row ' + lv + '"><span class="row-l">' + label + '</span><span class="bar ' + lv + '">' + segs +
         '</span><span class="row-n">' + s + '</span></div>';
     }
 
@@ -621,17 +638,17 @@
     html += '<p class="kicker">' + dateStr + ' · ' + iljin + '일</p>';
     html += '<h1 class="script">' + (P.name ? esc(P.name) + '님의 오늘' : '오늘의 기운') + '</h1>';
     if (tone) html += '<p class="tag">' + tone + '의 날</p>';
-    html += '<div class="score-big"><b>' + scores.all + '</b><span>점</span></div>';
+    html += '<div class="score-big"><b class="' + scLvl(scores.all, 100) + '">' + scores.all + '</b><span>점</span></div>';
     html += '</div>';
 
     if (tone) {
-      html += '<section class="panel tone"><p class="panel-k">오늘의 기운</p><p class="panel-t">' + TONE[tone] + '</p></section>';
+      html += '<section class="panel tone"><p class="panel-k">🌙 오늘의 기운</p><p class="panel-t">' + TONE[tone] + '</p></section>';
     }
 
-    html += '<section class="panel"><p class="panel-k">운세 자세히</p>' +
-      bar('애정', scores.love) + bar('금전', scores.money) + bar('건강', scores.health) + bar('일', scores.work) + '</section>';
+    html += '<section class="panel"><p class="panel-k">✨ 운세 자세히</p>' +
+      bar('💗 애정', scores.love) + bar('💰 금전'.replace('전','전'), scores.money) + bar('🌿 건강', scores.health) + bar('💼 일', scores.work) + '</section>';
 
-    html += '<section class="panel"><p class="panel-k">세 가지 이야기</p>' +
+    html += '<section class="panel"><p class="panel-k">📖 세 가지 이야기</p>' +
       line('💗', LINES.love[band(scores.love)], r) +
       line('🪙', LINES.money[band(scores.money)], r) +
       line('🌿', LINES.health[band(scores.health)], r) +
@@ -645,7 +662,7 @@
       '</section>';
 
     var tipText = pick(TIP, r);
-    html += '<section class="panel tip"><p class="panel-k">오늘의 한마디</p><p class="panel-t script-s">' + tipText + '</p></section>';
+    html += '<section class="panel tip"><p class="panel-k">🍀 오늘의 한마디</p><p class="panel-t script-s">' + tipText + '</p></section>';
     todayShareText = '오늘의 기운 ' + scores.all + '점' + (tone ? ' · ' + tone + '의 날' : '') + '\n' + tipText;
     html += '<button type="button" class="palm-book" id="today-share">오늘 운세 친구에게 보내기</button>';
     html += '<p class="foot">양력·절기 기준으로 계산한 재미용 풀이예요<br>입력한 생년월일은 이 폰에만 저장돼요<br>폰의 공유 버튼에서 홈 화면에 추가하면 앱처럼 열려요</p>';
@@ -715,7 +732,7 @@
       var idx = parseInt(saved, 10);
       var t = TAROT[idx];
       html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(idx, { show: true }) + '</div>';
-      html += '<section class="panel"><p class="panel-k">오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
+      html += '<section class="panel"><p class="panel-k">🔮 오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
       html += '<button type="button" class="palm-book" id="tarot-share">오늘의 카드 친구에게 보내기</button>';
       html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요</p>';
     } else {
@@ -820,7 +837,7 @@
     }
     var avg = Math.round(sum / lottoState.nums.length * 10) / 10;
     html += '<section class="panel tone" style="text-align:center">' +
-      '<p class="panel-k">오늘 뽑은 번호</p>' +
+      '<p class="panel-k">🎲 오늘 뽑은 번호</p>' +
       '<div class="lballs">' + balls + '<span class="lplus">+</span>' +
       lottoBallHTML(lottoState.bonus, sc[lottoState.bonus], true) + '</div>' +
       '<p class="panel-t" style="margin-top:12px">번호 평균 사주 점수 <b style="color:var(--gold)">' + avg.toFixed(1) + ' </b>/ 10</p></section>';
@@ -836,7 +853,7 @@
       top += '<div class="lrank-i"><span class="lball sm" style="--c:' + EL_COLOR[el] + '">' + nn + '</span>' +
         '<span class="lrank-s">' + ranked[j][1].toFixed(1) + '</span></div>';
     }
-    html += '<section class="panel"><p class="panel-k">내 사주와 잘 맞는 번호 TOP 8</p>' +
+    html += '<section class="panel"><p class="panel-k">🍀 내 사주와 잘 맞는 번호 TOP 8</p>' +
       '<div class="lrank">' + top + '</div>' +
       '<p class="panel-t" style="margin-top:12px;font-size:13px;color:var(--muted)">번호마다 사주에 필요한 기운을 보태 주는지로 점수를 매겼어요. 점수가 높을수록 더 자주 뽑혀요.</p></section>';
     html += '<p class="foot">재미로 보는 번호예요. 로또는 행운이 함께해야 하는 거 아시죠?</p>';
@@ -926,9 +943,9 @@
       ? '음력 ' + get('gunghap.lunar').replace(/-/g, '.') + (get('gunghap.leap') === '1' ? ' (윤달)' : '') +
         ' · 양력 ' + birth.replace(/-/g, '.')
       : '양력 ' + birth.replace(/-/g, '.');
-    return '<section class="panel gh"><div class="gh-head"><p class="panel-k">' + who + ' 님과 나</p>' +
+    return '<section class="panel gh"><div class="gh-head"><p class="panel-k">💞 ' + who + ' 님과 나</p>' +
       '<p class="gh-sub">' + gCal + '</p>' +
-      '<div class="ring" style="--p:' + score + '"><b>' + score + '</b><span>점</span></div>' +
+      '<div class="ring ' + scLvl(score, 100) + '" style="--p:' + score + '"><b>' + score + '</b><span>점</span></div>' +
       '<p class="gh-headline">' + head + '</p></div>' +
       '<p class="panel-t">' + a + '</p><p class="panel-t">' + bLine + '</p><p class="panel-t">' + c + '</p>' +
       '<div class="pillars small">' + pillarCol('나', my.d, my.h, true) + pillarCol(who, other.d, other.h, false) + '</div>' +
@@ -998,9 +1015,9 @@
 
     var r1 = function (v) { return Math.round(v * 10) / 10; };
     var items = [
-      ['일간의 힘', r1(strength)],
-      ['오행 균형', r1(balance)],
-      ['올해의 흐름', r1(flow)]
+      ['💪 일간의 힘', r1(strength)],
+      ['⚖️ 오행 균형', r1(balance)],
+      ['🌟 올해의 흐름', r1(flow)]
     ];
     var sum = 0;
     for (i = 0; i < items.length; i++) sum += items[i][1];
@@ -1008,9 +1025,9 @@
   }
 
   function scoreRow10(label, s) {
-    var segs = '', filled = Math.round(s / 2);
+    var segs = '', lv = scLvl(s, 10), filled = Math.round(s / 2);
     for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
-    return '<div class="row"><span class="row-l">' + label + '</span><span class="bar">' + segs +
+    return '<div class="row ' + lv + '"><span class="row-l">' + label + '</span><span class="bar ' + lv + '">' + segs +
       '</span><span class="row-n">' + s.toFixed(1) + '</span></div>';
   }
 
@@ -1038,14 +1055,14 @@
     var sj = sajuScores();
     if (sj) {
       html += '<section class="panel" style="text-align:center;padding-bottom:22px">' +
-        '<p class="panel-k">사주 종합 점수</p>' +
-        '<div class="score-big" style="margin-top:4px"><b>' + sj.total.toFixed(1) + '</b><span>/ 10</span></div></section>';
+        '<p class="panel-k">🔮 사주 종합 점수</p>' +
+        '<div class="score-big" style="margin-top:4px"><b class="' + scLvl(sj.total, 10) + '">' + sj.total.toFixed(1) + '</b><span>/ 10</span></div></section>';
       var rows = '';
       for (var si = 0; si < sj.items.length; si++) rows += scoreRow10(sj.items[si][0], sj.items[si][1]);
-      html += '<section class="panel"><p class="panel-k">사주 점수 자세히 · 10점 만점</p>' + rows + '</section>';
+      html += '<section class="panel"><p class="panel-k">📊 사주 점수 자세히 · 10점 만점</p>' + rows + '</section>';
     }
 
-    html += '<section class="panel"><p class="panel-k">나의 일간</p>' +
+    html += '<section class="panel"><p class="panel-k">☀️ 나의 일간</p>' +
       '<p class="day-el"><span style="color:' + EL_COLOR[STEM_EL[my.d.s]] + '">' + STEM[my.d.s] + ' ' + STEM_H[my.d.s] + '</span> ' +
       EL[STEM_EL[my.d.s]] + ' · ' + (my.d.s % 2 === 0 ? '양' : '음') + '</p>' +
       '<p class="panel-t">' + DAY_READ[my.d.s] + '</p></section>';
@@ -1061,9 +1078,9 @@
         '<span class="o-bar"><i style="width:' + (max ? (cnt[i] / max * 100) : 0) + '%;background:' + EL_COLOR[i] + '"></i></span>' +
         '<span class="o-n">' + cnt[i] + '</span></div>';
     }
-    html += '<section class="panel"><p class="panel-k">오행의 기울기</p>' + bars + '</section>';
+    html += '<section class="panel"><p class="panel-k">⚖️ 오행의 기울기</p>' + bars + '</section>';
 
-    html += '<section class="panel"><p class="panel-k">한 줄로 보는 나</p><p class="panel-t">' +
+    html += '<section class="panel"><p class="panel-k">📝 한 줄로 보는 나</p><p class="panel-t">' +
       '태어난 해는 ' + STEM[my.y.s] + BR[my.y.b] + '년, ' + ZODIAC[my.y.b] + '띠예요. ' +
       '일간 ' + STEM[my.d.s] + '의 기운이 이 사주의 중심이고, 그 위에 월과 시의 기운이 얹혀 있어요.</p>' +
       '<button id="edit-me" class="btn-line">내 정보 고치기</button></section>';
@@ -1164,7 +1181,7 @@
         '<span class="flow-god">' + d.god + '</span>' +
         '<span class="flow-year">' + d.from + '~' + d.to + '</span></button>';
     }
-    return '<section class="panel" id="dw"><div class="panel-h"><p class="panel-k">대운의 흐름</p>' +
+    return '<section class="panel" id="dw"><div class="panel-h"><p class="panel-k">🌊 대운의 흐름</p>' +
       '<span class="seg-mini"><button type="button" data-g="m" class="' + (g === 'm' ? 'on' : '') + '">남</button>' +
       '<button type="button" data-g="f" class="' + (g === 'f' ? 'on' : '') + '">여</button></span></div>' +
       '<p class="panel-t" style="font-size:13px;color:var(--muted)">태어난 달의 기둥에서 십 년씩 흐르는 큰 운이에요. 카드를 누르면 그 시기를 풀어 줘요.</p>' +
@@ -1206,7 +1223,7 @@
         '<span class="flow-gz" style="color:' + EL_COLOR[STEM_EL[a.s]] + '">' + STEM[a.s] + BR[a.b] + '</span>' +
         '<span class="flow-god">' + a.god + '</span></button>';
     }
-    return '<section class="panel" id="sw"><p class="panel-k">세운 · 해마다 오는 기운</p>' +
+    return '<section class="panel" id="sw"><p class="panel-k">📅 세운 · 해마다 오는 기운</p>' +
       '<div class="flow" id="sw-flow">' + cards + '</div>' +
       '<div class="flow-desc" id="sw-desc">' + seunDesc(list[cur]) + '</div></section>';
   }
@@ -1567,7 +1584,7 @@
       var sg = SIGNS[si];
       html += '<section class="panel" style="text-align:center">' +
         '<p class="sign-g">' + sg.g + '</p>' +
-        '<p class="panel-k">태양 별자리</p>' +
+        '<p class="panel-k">✨ 태양 별자리</p>' +
         '<h2 class="script">' + sg.n + '</h2>' +
         '<p class="tag">' + sg.el + ' · 주인 행성 ' + sg.pl + '</p>' +
         '<p class="panel-t" style="margin-top:14px">' + sg.t + '</p></section>';
@@ -1580,17 +1597,17 @@
     scores.all = Math.round((scores.love + scores.money + scores.health + scores.work) / 4 * 10) / 10;
     var color = pick(COLORS, r), num = 1 + Math.floor(r() * 9);
     function bar(label, s) {
-      var segs = '', filled = Math.round(s / 2);
+      var segs = '', lv = scLvl(s, 10), filled = Math.round(s / 2);
       for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
-      return '<div class="row"><span class="row-l">' + label + '</span><span class="bar">' + segs +
+      return '<div class="row ' + lv + '"><span class="row-l">' + label + '</span><span class="bar ' + lv + '">' + segs +
         '</span><span class="row-n">' + s.toFixed(1) + '</span></div>';
     }
     html += '<section class="panel" style="text-align:center;padding-bottom:22px">' +
-      '<p class="panel-k">오늘의 별 운세 · 종합 점수</p>' +
-      '<div class="score-big" style="margin-top:4px"><b>' + scores.all.toFixed(1) + '</b><span>/ 10</span></div></section>';
-    html += '<section class="panel"><p class="panel-k">운세 자세히 · 10점 만점</p>' +
-      bar('사랑', scores.love) + bar('금전', scores.money) + bar('건강', scores.health) + bar('일', scores.work) + '</section>';
-    html += '<section class="panel"><p class="panel-k">별이 건낸 말</p>' +
+      '<p class="panel-k">⭐ 오늘의 별 운세 · 종합 점수</p>' +
+      '<div class="score-big" style="margin-top:4px"><b class="' + scLvl(scores.all, 10) + '">' + scores.all.toFixed(1) + '</b><span>/ 10</span></div></section>';
+    html += '<section class="panel"><p class="panel-k">✨ 운세 자세히 · 10점 만점</p>' +
+      bar('💗 사랑', scores.love) + bar('💰 금전', scores.money) + bar('🌿 건강', scores.health) + bar('💼 일', scores.work) + '</section>';
+    html += '<section class="panel"><p class="panel-k">💫 별이 건낸 말</p>' +
       line('✧', LINES.love[band(scores.love * 10)], r) +
       line('✧', LINES.money[band(scores.money * 10)], r) +
       line('✧', LINES.health[band(scores.health * 10)], r) +
@@ -1599,7 +1616,7 @@
       '<div class="luck-i"><span class="luck-k">별이 주는 숫자</span><span class="luck-v">' + num + '</span></div></div>';
 
     var mp = moonPhase();
-    html += '<section class="panel"><p class="panel-k">오늘의 달</p>' +
+    html += '<section class="panel"><p class="panel-k">🌙 오늘의 달</p>' +
       '<p class="script-s">' + mp.n + '</p><p class="panel-t">' + mp.t + '</p></section>';
     html += '<p class="foot">태양 별자리와 달의 위상으로 보는 재미용 풀이예요</p>';
     return html;
@@ -1608,7 +1625,7 @@
   /* ---------- 손금 ---------- */
   var PALM = {
     life: {
-      n: '생명선', k: '체력 · 생명력',
+      n: '🌱 생명선', k: '체력 · 생명력',
       d: [
         '길게 뻗은 생명선이에요. 크게 앓아눕기보다 꾸역꾸역 버티는 힘이 강한 쪽이에요. 쉴 때 진짜 쉬어야 오래 갑니다.',
         '가운데가 살짝 가늘어요. 몸이 보내는 신호를 일찍 알아채는 편이 좋아요. 따뜻한 물과 이른 잠이 제일의 보약이에요.',
@@ -1616,7 +1633,7 @@
       ]
     },
     head: {
-      n: '두뇌선', k: '생각 · 판단',
+      n: '🧠 두뇌선', k: '생각 · 판단',
       d: [
         '곧게 뻗은 두뇌선이에요. 생각이 차분하고 집중하는 힘이 좋아요. 한 번 정하면 끝까지 밀어붙여요.',
         '살짝 굽은 곡선이에요. 상상력과 감수성이 풍부해서 남들이 못 보는 걸 먼저 봐요. 떠오르는 생각은 적어 두면 답이 돼요.',
@@ -1624,7 +1641,7 @@
       ]
     },
     heart: {
-      n: '감정선', k: '마음 · 애정',
+      n: '💗 감정선', k: '마음 · 애정',
       d: [
         '길게 이어진 감정선이에요. 정을 깊게 주고 한 번 마음을 주면 오래 가요. 서운한 말은 마음에 담아 두지 마세요.',
         '살짝 엷은 선이에요. 겉은 괜찮은 척해도 속에 무게를 많이 담아요. 웃는 얼굴 뒤에 피곤이 숨어 있을 수 있어요.',
@@ -1632,7 +1649,7 @@
       ]
     },
     fate: {
-      n: '운명선', k: '일 · 흐름',
+      n: '🧭 운명선', k: '일 · 흐름',
       d: [
         '뚜렷한 운명선이에요. 스스로 길을 만드는 사람이에요. 일이 되면 남들이 먼저 알아봐요.',
         '은은하게 붙어 있어요. 크게 모험하기보다 손에 익은 일에서 힘을 얻어요. 꾸준함이 운을 앞당겨요.',
@@ -1640,7 +1657,7 @@
       ]
     },
     sun: {
-      n: '재물선', k: '돈 · 재능',
+      n: '💰 재물선', k: '돈 · 재능',
       d: [
         '손바닥에 금빛 선이 어려 있어요. 돈이 따로 몰리는 쪽이라 감각이 있어요. 남을 웃겨 주는 재주가 결국 돈이 돼요.',
         '가운데에 가까워요. 큰돈과는 멀지만 쓰고 남기는 힘이 있어요. 남긴 것만큼 쌓입니다.',
@@ -1672,7 +1689,7 @@
     sun: ['손바닥에 어려 있어요', '가운데에 가까워요', '두 갈래로 갈라졌어요']
   };
   var PALM_FULL = ['shape', 'life', 'head', 'heart', 'fate', 'sun'];
-  var PALM_FULL_NAME = { shape: '손바닥', life: '생명선', head: '두뇌선', heart: '감정선', fate: '운명선', sun: '재물선' };
+  var PALM_FULL_NAME = { shape: '🖐 손바닥 모양', life: '🌱 생명선', head: '🧠 두뇌선', heart: '💗 감정선', fate: '🧭 운명선', sun: '💰 재물선' };
   var PALM_FULL_Q = {
     shape: '손바닥은 어떤 모양인가요?',
     life: '엄지를 감싸는 선은요?',
@@ -1696,10 +1713,10 @@
   }
 
   function palmScoreHTML(label, s, big) {
-    var segs = '', filled = Math.round(s / 2);
+    var segs = '', lv = scLvl(s, 10), filled = Math.round(s / 2);
     for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
-    if (big) return '<div class="score-big" style="margin-top:6px"><b>' + s.toFixed(1) + '</b><span>/ 10</span></div>';
-    return '<div class="pf-sc"><span class="bar">' + segs + '</span><span class="pf-sc-n">' + s.toFixed(1) + '</span></div>';
+    if (big) return '<div class="score-big" style="margin-top:6px"><b class="' + lv + '">' + s.toFixed(1) + '</b><span>/ 10</span></div>';
+    return '<div class="pf-sc ' + lv + '"><span class="bar ' + lv + '">' + segs + '</span><span class="pf-sc-n ' + lv + '">' + s.toFixed(1) + '</span></div>';
   }
 
   /* ---------- 사진 손금 AI 분석 ---------- */
@@ -1745,13 +1762,13 @@
     var d = palmState.ai;
     var out = '<section class="panel tone" id="palm-full">';
     if (palmState.photo) out += '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">';
-    out += '<p class="panel-k">사진으로 본 손금 풀이</p>';
+    out += '<p class="panel-k">✋ 사진으로 본 손금 풀이</p>';
     var scores = d.scores || [];
     var total = (typeof d.total === 'number') ? d.total : null;
-    if (total !== null) out += '<p class="panel-k" style="margin-top:10px">종합 점수</p>' + palmScoreHTML('종합', total, true);
+    if (total !== null) out += '<p class="panel-k" style="margin-top:10px">⭐ 종합 점수</p>' + palmScoreHTML('종합', total, true);
     for (var i = 0; i < d.items.length; i++) {
       var sc = (typeof scores[i] === 'number') ? scores[i] : null;
-      out += '<div class="pf-item"><p class="pf-k">' + esc(d.items[i][0]) + '</p>' +
+      out += '<div class="pf-item"><p class="pf-k">' + palmEmoji(d.items[i][0]) + ' ' + esc(d.items[i][0]) + '</p>' +
         (sc !== null ? palmScoreHTML(d.items[i][0], sc, false) : '') +
         '<p class="panel-t">' + esc(d.items[i][1]) + '</p></div>';
     }
@@ -1801,7 +1818,7 @@
       var opts = key === 'shape' ? PALM_SHAPE.opts : PALM_OPTS[key];
       var q = '<section class="panel" id="palm-full">';
       if (palmState.photo) q += '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">';
-      q += '<p class="panel-k">종합 풀이 · ' + (palmFullState.step + 1) + ' / ' + PALM_FULL.length + '</p>' +
+      q += '<p class="panel-k">✋ 종합 풀이 · ' + (palmFullState.step + 1) + ' / ' + PALM_FULL.length + '</p>' +
         '<p class="pf-q">' + PALM_FULL_NAME[key] + ' — ' + PALM_FULL_Q[key] + '</p><div class="pf-opt">';
       for (var i = 0; i < opts.length; i++) {
         q += '<button type="button" data-i="' + i + '">' + opts[i] + '</button>';
@@ -1813,7 +1830,7 @@
     if (palmState.aiLoading) {
       return '<section class="panel" id="palm-full">' +
         (palmState.photo ? '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">' : '') +
-        '<p class="panel-k">사진으로 본 손금 풀이</p>' +
+        '<p class="panel-k">✋ 사진으로 본 손금 풀이</p>' +
         '<p class="panel-t">사진 속 손금을 살펴보고 있어요. 잠시만 기다려 주세요.</p>' +
         '<div class="pf-busy"><i></i><i></i><i></i></div></section>';
     }
@@ -1821,7 +1838,7 @@
     if (palmState.photo) {
       return '<section class="panel" id="palm-full">' +
         '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">' +
-        '<p class="panel-k">사진을 올렸어요</p>' +
+        '<p class="panel-k">📷 사진을 올렸어요</p>' +
         (palmState.aiErr
           ? '<p class="pf-err">' + esc(palmState.aiErr) + '</p>'
           : '<p class="panel-t">아래 <b>사진으로 손금 분석하기</b>를 누르면 사진 속 손금을 보고 풀이를 써 드려요.</p>') +
@@ -1841,8 +1858,8 @@
       itemSc.push(s0); sum += s0;
     }
     var total = Math.round(sum / PALM_FULL.length * 10) / 10;
-    out += '<p class="panel-k">종합 풀이 · ' + (r.hand === 'left' ? '왼손' : '오른손') + '</p>' +
-      '<p class="panel-k" style="margin-top:12px">종합 점수</p>' + palmScoreHTML('종합', total, true);
+    out += '<p class="panel-k">✋ 종합 풀이 · ' + (r.hand === 'left' ? '왼손' : '오른손') + '</p>' +
+      '<p class="panel-k" style="margin-top:12px">⭐ 종합 점수</p>' + palmScoreHTML('종합', total, true);
     for (var j = 0; j < PALM_FULL.length; j++) {
       var k = PALM_FULL[j];
       seed += (r[k] + 1) * (j * 7 + 3);
@@ -1894,7 +1911,7 @@
       '<div class="palm-chips">' + chips + '</div></div>' +
       palmReading() +
       '<div class="palm-photo-box" id="palm-photo">' +
-      '<p class="panel-k">내 손바닥 사진으로 보기</p>' +
+      '<p class="panel-k">📸 내 손바닥 사진으로 보기</p>' +
       '<div class="pf-opt">' +
       '<label class="pf-opt-btn"><input type="file" id="palm-pick" accept="image/*" class="pf-file"><span>사진 고르기</span></label>' +
       '</div>' +
