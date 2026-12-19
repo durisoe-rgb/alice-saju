@@ -1651,7 +1651,7 @@
     s += '<g transform="translate(180 150)"><g class="sg-wheel">' + wheel + '</g>' +
       '<g class="sg-wheel sg-wheel-b"><circle cx="0" cy="0" r="109" class="sg-rc sg-rc-f"/></g></g>';
     s += '<rect x="7" y="7" width="346" height="286" rx="13" class="sg-frame"/>';
-    s += '<text class="sg-glyph" x="21" y="41">' + sg.g + '</text>';
+    s += '<text class="sg-glyph" x="21" y="41">' + sg.g + '\uFE0E</text>';
     /* 별자리 선 (그려지는 모션) + 선 위를 흐르는 빛 */
     s += '<path class="sg-ln" pathLength="100" d="' + d + '" stroke="url(#' + id + '-ln)"/>';
     if (a.deco) for (i = 0; i < a.deco.length; i++) s += '<path class="sg-ldeco" d="' + a.deco[i] + '"/>';
