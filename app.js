@@ -2092,6 +2092,207 @@
   /* ---------- 화면 ---------- */
   var current = 'today';
 
+  /* ---------- MBTI ---------- */
+  var MBTI_Q = [
+    ['사람 많은 모임에 가면 기운이 나요', 'E', '조용히 혼자 있는 시간이 있어야 충전돼요', 'I'],
+    ['처음 보는 사람에게 먼저 말을 거는 편이에요', 'E', '상대가 말을 걸어 주면 더 편해요', 'I'],
+    ['생각을 말하면서 정리해요', 'E', '머릿속에서 정리한 다음에 말해요', 'I'],
+    ['눈앞에 보이는 사실부터 믿어요', 'S', '어쩌면 있을 일을 상상하곤 해요', 'N'],
+    ['설명할 때 구체적인 예를 들어요', 'S', '비유로 큰 그림을 그려 설명해요', 'N'],
+    ['익숙한 방법이 더 안심돼요', 'S', '새로운 방법이 더 궁금해요', 'N'],
+    ['결정할 때 논리가 먼저예요', 'T', '결정할 때 마음이 먼저예요', 'F'],
+    ['힘든 친구에게 해결책을 알려 줘요', 'T', '힘든 친구 곁에 앉아 마음을 나눠요', 'F'],
+    ['좋은 게 있으면 솔직하게 말하는 편이에요', 'T', '상처받지 않게 돌려서 말하는 편이에요', 'F'],
+    ['여행 계획은 미리 짜는 게 좋아요', 'J', '가서 그때그때 정하는 게 좋아요', 'P'],
+    ['할 일은 미리 끝내 두는 편이에요', 'J', '마감이 다가와야 집중이 잘 돼요', 'P'],
+    ['정해진 일정이 마음 편해요', 'J', '갑자기 바뀌면 오히려 신나요', 'P']
+  ];
+  var MBTI_AX = [
+    { a: 'E', b: 'I', an: '외향', bn: '내향' },
+    { a: 'S', b: 'N', an: '현실', bn: '직관' },
+    { a: 'T', b: 'F', an: '사고', bn: '감정' },
+    { a: 'J', b: 'P', an: '계획', bn: '즉흥' }
+  ];
+  var MBTI_T = {
+    ISTJ: { e: '🧭', n: '청렴한 현실주의자', k: ['책임감', '꼼꼼함', '현실적'], m: ['ESFP', 'ESTP'],
+      d: '한번 맡은 일은 조용히 끝까지 해내요. 규칙과 약속을 소중히 여겨서 주변에서 가장 믿는 사람이에요.' },
+    ISFJ: { e: '🛡️', n: '따뜻한 수호자', k: ['다정함', '배려', '책임감'], m: ['ESTP', 'ESFP'],
+      d: '앞에 나서기보다 곁에서 조용히 챙겨요. 남의 작은 변화까지 기억하는 다정한 사람이에요.' },
+    INFJ: { e: '🔮', n: '비밀스러운 예언자', k: ['통찰력', '이상주의', '진심'], m: ['ENFP', 'ENTP'],
+      d: '사람 마음을 깊이 읽고, 겉으로 말하지 않아도 생각이 많아요. 뜻이 맞는 사람에게는 끝까지 진심이에요.' },
+    INTJ: { e: '♟️', n: '냉철한 설계자', k: ['전략', '독립심', '계획'], m: ['ENFP', 'ENTP'],
+      d: '머릿속에 큰 그림을 그리고 계획대로 밀고 나가요. 군더더기를 싫어하고 효율을 사랑해요.' },
+    ISTP: { e: '🔧', n: '만능 재주꾼', k: ['순발력', '손재주', '쿨함'], m: ['ESFJ', 'ESTJ'],
+      d: '말보다 손이 먼저 나가는 사람이에요. 무슨 일이 생겨도 침착하게 해결해요.' },
+    ISFP: { e: '🎨', n: '자유로운 예술가', k: ['감성', '자유로움', '섬세함'], m: ['ESFJ', 'ENFJ'],
+      d: '감각이 좋고 지금 이 순간을 즐겨요. 자기만의 취향이 뚜렷하고 얽매이는 걸 싫어해요.' },
+    INFP: { e: '🌙', n: '낭만적인 이상가', k: ['상상력', '따뜻함', '진심'], m: ['ENFJ', 'ENTJ'],
+      d: '마음이 깊고 상상력이 풍부해요. 아끼는 사람과 일에는 누구보다 진심이에요.' },
+    INTP: { e: '🔬', n: '호기심 많은 사색가', k: ['호기심', '분석력', '독창성'], m: ['ENTJ', 'ENFJ'],
+      d: '궁금한 게 생기면 끝까지 파고들어요. 남들이 지나치는 원리를 혼자 발견하곤 해요.' },
+    ESTP: { e: '🏄', n: '대담한 승부사', k: ['대담함', '추진력', '눈치'], m: ['ISFJ', 'ISTJ'],
+      d: '눈치가 빠르고 몸이 먼저 움직여요. 새로운 자리에서도 금세 분위기를 잡아요.' },
+    ESFP: { e: '🎉', n: '분위기 메이커', k: ['활발함', '재치', '낙천주의'], m: ['ISFJ', 'ISTJ'],
+      d: '어디 가나 분위기를 밝게 만들어요. 지금 이 순간을 즐길 줄 아는 사람이에요.' },
+    ENFP: { e: '🌈', n: '열정적인 아이디어 뱅크', k: ['열정', '공감', '아이디어'], m: ['INFJ', 'INTJ'],
+      d: '새로운 것에 설레고 사람을 잘 풀어 가요. 아이디어가 샘처럼 솟아요.' },
+    ENTP: { e: '💡', n: '토론을 즐기는 발명가', k: ['재치', '토론', '발명'], m: ['INFJ', 'INTJ'],
+      d: '틀에 박힌 걸 싫어하고 토론을 즐겨요. 남들이 못 떠올린 답을 잘 찾아요.' },
+    ESTJ: { e: '📋', n: '엄격한 관리자', k: ['추진력', '조직력', '명확함'], m: ['ISFP', 'INFP'],
+      d: '일 처리가 시원시원하고 기준이 분명해요. 규칙과 질서를 지킬 때 모두가 편해져요.' },
+    ESFJ: { e: '🤝', n: '사교적인 주인', k: ['사교성', '배려', '친화력'], m: ['ISFP', 'ISTP'],
+      d: '사람을 좋아하고 분위기를 세심하게 챙겨요. 다들 나를 찾는 사교적인 사람이에요.' },
+    ENFJ: { e: '🔥', n: '정의로운 영웅', k: ['리더십', '공감', '책임'], m: ['INFP', 'ISFP'],
+      d: '사람을 이끌면서도 마음을 먼저 들여다봐요. 주변이 잘될 때 가장 뿌듯해요.' },
+    ENTJ: { e: '👑', n: '지도자', k: ['리더십', '전략', '결단력'], m: ['INFP', 'INTP'],
+      d: '목표가 생기면 판을 짜고 앞으로 밀고 나가요. 결단이 빠르고 추진력이 강해요.' }
+  };
+  var MBTI_ORDER = ['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'];
+  var mbtiState = { step: -1, ans: [], res: null, view: null };
+
+  function mbtiLoad() {
+    try {
+      var v = get('mbti.res');
+      var r = v ? JSON.parse(v) : null;
+      if (r && r.type && MBTI_T[r.type]) return r;
+    } catch (e) { }
+    return null;
+  }
+
+  function mbtiCalc(ans) {
+    var cnt = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+    for (var i = 0; i < ans.length; i++) if (cnt[ans[i]] !== undefined) cnt[ans[i]]++;
+    var pct = [];
+    for (var j = 0; j < MBTI_AX.length; j++) {
+      var ax = MBTI_AX[j], tot = cnt[ax.a] + cnt[ax.b];
+      pct.push(tot ? Math.round(cnt[ax.a] / tot * 100) : 50);
+    }
+    var type = (cnt.E >= cnt.I ? 'E' : 'I') + (cnt.S >= cnt.N ? 'S' : 'N') + (cnt.T >= cnt.F ? 'T' : 'F') + (cnt.J >= cnt.P ? 'J' : 'P');
+    return { type: type, pct: pct };
+  }
+
+  function mbtiHero(type) {
+    var t = MBTI_T[type];
+    return '<div class="hero"><p class="kicker">나의 MBTI</p>' +
+      '<h1 class="mbti-type">' + type + '</h1>' +
+      '<p class="mbti-nick">' + t.e + ' ' + t.n + '</p></div>';
+  }
+
+  function mbtiResultHTML(res) {
+    var type = mbtiState.view && MBTI_T[mbtiState.view] ? mbtiState.view : res.type;
+    var t = MBTI_T[type];
+    var out = mbtiHero(type);
+    out += '<section class="panel tone"><p class="panel-k">✨ 이런 사람이에요</p>' +
+      '<p class="panel-t">' + t.d + '</p><div class="mbti-chips">';
+    for (var i = 0; i < t.k.length; i++) out += '<span class="mbti-chip">' + t.k[i] + '</span>';
+    out += '</div></section>';
+    if (!mbtiState.view && res.pct) {
+      out += '<section class="panel"><p class="panel-k">📊 네 가지 축 · 10점 만점</p>';
+      for (var j = 0; j < MBTI_AX.length; j++) {
+        var ax = MBTI_AX[j], p = res.pct[j], first = p >= 50;
+        var val = Math.round((first ? p : 100 - p) / 10 * 10) / 10;
+        var lv = scLvl(val, 10), segs = '', filled = Math.round(val / 2);
+        for (var s = 0; s < 5; s++) segs += '<i class="' + (s < filled ? 'on' : '') + '"></i>';
+        out += '<div class="row ' + lv + '"><span class="row-l">' + (first ? ax.an + ' ' + ax.a : ax.bn + ' ' + ax.b) + '</span>' +
+          '<span class="bar ' + lv + '">' + segs + '</span><span class="row-n">' + val.toFixed(1) + '</span></div>';
+      }
+      out += '</section>';
+    }
+    out += '<section class="panel"><p class="panel-k">💞 잘 맞는 유형</p><div class="mbti-chips">';
+    for (var m = 0; m < t.m.length; m++) {
+      var mt = t.m[m];
+      out += '<button type="button" class="mbti-chip" data-type="' + mt + '">' + MBTI_T[mt].e + ' ' + mt + ' · ' + MBTI_T[mt].n + '</button>';
+    }
+    out += '</div><p class="mbti-note">MBTI는 재미와 참고로 보는 성격 지도예요. 같은 유형이어도 사람마다 다르고, 유형이 사람을 정하는 건 아니에요.</p></section>';
+    out += '<button type="button" class="btn-gold" data-act="retest">다시 검사하기</button>';
+    if (mbtiState.view) out += '<button type="button" class="btn-line" data-act="mine">내 유형 보기</button>';
+    out += '<p class="foot">재미로 보는 MBTI 풀이예요</p>';
+    return out;
+  }
+
+  function mbtiGridHTML(cur) {
+    var g = '<div class="mbti-grid" id="mbti-grid">';
+    for (var i = 0; i < MBTI_ORDER.length; i++) {
+      var t = MBTI_ORDER[i];
+      g += '<button type="button" data-pr" data-type="' + t + '" class="' + (t === cur ? 'on' : '') + '">' + t + '</button>';
+    }
+    return g + '</div>';
+  }
+
+  function renderMbti() {
+    if (mbtiState.step >= 0) {
+      var q = MBTI_Q[mbtiState.step], n = MBTI_Q.length;
+      return '<div class="hero"><p class="kicker">MBTI 검사 · ' + (mbtiState.step + 1) + ' / ' + n + '</p></div>' +
+        '<section class="panel"><div class="mbti-prog"><i style="width:' + Math.round((mbtiState.step + 1) / n * 100) + '%"></i></div>' +
+        '<p class="panel-k">🧩 둘 중에 더 나 같은 쪽은?</p>' +
+        '<div class="mbti-opt">' +
+        '<button type="button" data-opt="0">' + esc(q[0]) + '</button>' +
+        '<button type="button" data-opt="1">' + esc(q[2]) + '</button>' +
+        '</div><div class="mbti-step"><button type="button" class="mbti-back" data-act="back">' + (mbtiState.step === 0 ? '그만두기' : '이전') + '</button>' +
+        '<span class="mbti-count">' + (mbtiState.step + 1) + ' / ' + n + '</span></div></section>';
+    }
+    if (mbtiState.res) return mbtiResultHTML(mbtiState.res);
+    return '<div class="hero"><p class="kicker">성격 한 조각</p><h1 class="script">MBTI 성격</h1>' +
+      '<p class="sub">열두 가지 질문에 답하면 내 유형과 성향을 알려 드려요.</p></div>' +
+      '<section class="panel"><p class="panel-k">🧩 검사 시작</p>' +
+      '<p class="panel-t">두 선택지 중 더 나 같은 쪽을 고르면 돼요. 1분이면 끝나요.</p>' +
+      '<button type="button" class="btn-gold" data-act="start">MBTI 검사 시작하기</button></section>' +
+      '<section class="panel"><p class="panel-k">🔤 유형 직접 고르기</p>' + mbtiGridHTML('') +
+      '<p class="mbti-note">이미 아는 유형이 있으면 눌러서 바로 풀이를 볼 수 있어요.</p></section>';
+  }
+
+  function bindMbti() {
+    var body = document.getElementById('mbti-body');
+    if (!body) return;
+    function paint() { body.innerHTML = renderMbti(); }
+    body.addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== body && !(t.getAttribute && (t.getAttribute('data-act') || t.getAttribute('data-opt') !== null || t.getAttribute('data-type')))) t = t.parentNode;
+      if (!t || t === body) return;
+      var act = t.getAttribute('data-act');
+      var opt = t.getAttribute('data-opt');
+      var ty = t.getAttribute('data-type');
+      if (act === 'start') {
+        mbtiState.step = 0; mbtiState.ans = []; mbtiState.view = null;
+        paint(); return;
+      }
+      if (act === 'back') {
+        if (mbtiState.step <= 0) { mbtiState.step = -1; } else { mbtiState.step--; mbtiState.ans.length = mbtiState.step; }
+        paint(); return;
+      }
+      if (act === 'retest') {
+        mbtiState.view = null; mbtiState.res = null; mbtiState.step = 0; mbtiState.ans = [];
+        set('mbti.res', '');
+        paint(); return;
+      }
+      if (act === 'mine') { mbtiState.view = null; paint(); return; }
+      if (opt !== null && opt !== undefined && mbtiState.step >= 0) {
+        var q = MBTI_Q[mbtiState.step];
+        var letter = String(opt) === '0' ? q[1] : q[3];
+        mbtiState.ans[mbtiState.step] = letter;
+        if (mbtiState.step + 1 >= MBTI_Q.length) {
+          var r = mbtiCalc(mbtiState.ans);
+          mbtiState.res = r;
+          set('mbti.res', JSON.stringify(r));
+          mbtiState.step = -1;
+        } else {
+          mbtiState.step++;
+        }
+        paint(); return;
+      }
+      if (ty && MBTI_T[ty]) {
+        if (t.hasAttribute && t.hasAttribute('data-pr')) {
+          mbtiState.view = ty;
+          paint(); return;
+        }
+        if (mbtiState.res) { mbtiState.view = ty; paint(); return; }
+        mbtiState.res = { type: ty, pct: null };
+        set('mbti.res', JSON.stringify(mbtiState.res));
+        paint(); return;
+      }
+    });
+  }
+
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -2106,6 +2307,12 @@
     else if (tab === 'tarot') { view.innerHTML = renderTarot(); bindTarot(); }
     else if (tab === 'gunghap') { view.innerHTML = renderGunghap(); bindGunghap(); }
     else if (tab === 'star') { view.innerHTML = renderStar(); }
+    else if (tab === 'mbti') {
+      if (!mbtiState.res) mbtiState.res = mbtiLoad();
+      view.innerHTML = '<div id="mbti-body"></div>';
+      document.getElementById('mbti-body').innerHTML = renderMbti();
+      bindMbti();
+    }
     else if (tab === 'lotto') { view.innerHTML = renderLotto(); bindLotto(); }
     else if (tab === 'palm') {
       palmState.line = get('palm.line') || 'life'; palmState.hand = get('palm.hand') || 'right';
