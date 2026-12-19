@@ -8,6 +8,19 @@
 <meta name="theme-color" content="#0a1029">
 <meta property="og:title" content="앨리스 사주 — 오늘의 기운">
 <meta property="og:description" content="사주·별자리·타로·손금·궁합·로또를 한 화면에서">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://durisoe-rgb.github.io/alice-saju/">
+<meta property="og:site_name" content="앨리스 사주">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://durisoe-rgb.github.io/alice-saju/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="앨리스 사주 — 오늘의 기운">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://durisoe-rgb.github.io/alice-saju/og.jpg">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 /* 이 화면은 무엇일까: (1) 밤하늘에 뜬 혼천의 — 짙은 남색 바탕에 금빛 고리,
    (2) 먹물 번진 한지 위 붉은 인주, (3) 청동 방울과 부적.
@@ -60,8 +73,9 @@ body::before{
 .wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:22px 20px calc(64px + env(safe-area-inset-bottom))}
 
 /* 상단 */
-.top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
-.brand{font-family:var(--serif);font-size:15px;letter-spacing:.16em;color:var(--gold);opacity:.9}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;align-items:center;font-family:var(--serif);font-size:15px;letter-spacing:.16em;color:var(--gold);opacity:.95}
+.brand-ic{width:30px;height:30px;border-radius:8px;margin-right:9px;box-shadow:0 0 0 1px rgba(227,200,139,.45);display:block}
 .brand span{font-family:var(--sans);font-size:11px;letter-spacing:.02em;color:var(--muted);margin-left:6px}
 
 /* 탭 */
@@ -339,7 +353,7 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand">앨리스 사주<span>오늘의 기운</span></div>
+    <div class="brand"><img class="brand-ic" src="icon-192.png" alt="앨리스 사주 아이콘">앨리스 사주<span>오늘의 기운</span></div>
   </div>
 
   <nav class="segs">

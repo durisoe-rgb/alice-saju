@@ -1,0 +1,16 @@
+{
+  "name": "앨리스 사주 — 오늘의 기운",
+  "short_name": "앨리스 사주",
+  "description": "사주·별자리·타로·손금·궁합·로또를 한 화면에서 보는 오늘의 기운",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1029",
+  "theme_color": "#0a1029",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
