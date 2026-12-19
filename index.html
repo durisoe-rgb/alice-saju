@@ -419,9 +419,26 @@ input:focus{outline:none;border-color:var(--gold)}
 .tarot-wrap.picking .tarot-deck,.tarot-wrap.revealed .tarot-deck{opacity:.16;transform:translateY(26px) scale(.86);filter:blur(1.5px)}
 .tarot-wrap.drawn .tarot-deck{opacity:.18;transform:translateY(18px) scale(.9)}
 .tarot-wrap:not(.drawn):not(.picking) .tarot-hold{opacity:0;pointer-events:none;transform:translateY(28px) scale(.6)}
-.tarot-wrap.picking ~ #drawBtn,.tarot-wrap.picking ~ #tarot-cancel{opacity:.35;pointer-events:none}
-.tarot-wrap.deck ~ #drawBtn{display:block;width:100%}
-.tarot-wrap.deck ~ #tarot-cancel{display:block;width:100%;margin-top:10px}
+/* 카드 위 안내 문구: 상자 없이 금빛 세리프로 은은하게 반짝이고, 문구 자체가 넉넉한 탭 영역 */
+.td-ask{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:5;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:8px 18px;
+  background:none;border:0;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;
+  font-family:var(--serif);font-size:17px;letter-spacing:.06em;color:#ffe7ad;
+  text-shadow:0 0 14px rgba(255,214,120,.6),0 0 2px rgba(255,244,214,.85);
+  animation:tdAsk 2.8s ease-in-out infinite;transition:transform .15s,opacity .15s}
+.td-ask:active{transform:translateX(-50%) scale(.94);opacity:.8}
+.td-ask-s{font-size:11px;line-height:1;color:#ffe7ad;animation:tdTw 2.4s ease-in-out infinite}
+.td-ask-s2{animation-delay:-1.2s}
+@keyframes tdAsk{0%,100%{opacity:.68}50%{opacity:1}}
+@keyframes tdTw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+.tarot-wrap.picking .td-ask{opacity:0;pointer-events:none}
+.tarot-wrap.deck{cursor:pointer}
+/* 가벼운 텍스트 링크 버튼 (다시 뽑아 보기 · 뽑아 둔 카드 보기) */
+.td-link-wrap{margin:2px 0 6px;text-align:center}
+.td-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;background:none;border:0;cursor:pointer;
+  font-family:var(--serif);font-size:15.5px;letter-spacing:.05em;color:var(--gold);-webkit-tap-highlight-color:transparent;
+  text-decoration:underline;text-decoration-color:rgba(227,200,139,.42);text-underline-offset:5px;text-shadow:0 0 12px rgba(255,214,120,.35);transition:opacity .15s}
+.td-link:active{opacity:.6}
 .face{
   position:absolute;inset:0;border-radius:11px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:block;overflow:hidden;
@@ -520,6 +537,7 @@ input:focus{outline:none;border-color:var(--gold)}
   .tc-img,.tc-numtop,.tc-cap{transition:none!important}
   .td-card{animation:none!important}
   .tarot-deck{transition:none!important}
+  .td-ask,.td-ask-s{animation:none!important;opacity:1}
   .tarot-hold{transition:none}
 }
 /* 별자리 그림 */
@@ -854,6 +872,6 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

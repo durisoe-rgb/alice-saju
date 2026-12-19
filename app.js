@@ -868,15 +868,16 @@
       var t = TAROT[idx];
       html += '<div class="tarot-wrap drawn"><span class="halo"></span>' + tarotBurstHtml() + tarotDeckHtml() + tarotCardHtml(idx, { show: true, replay: true }) + '</div>';
       html += '<section class="panel"><p class="panel-k">🔮 오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
-      html += '<button type="button" class="palm-book" id="tarot-redo">🎴 다시 뽑기</button>';
+      html += '<p class="td-link-wrap"><button type="button" class="td-link" id="tarot-redo">🎴 다시 뽑아 보기</button></p>';
       html += '<button type="button" class="palm-book" id="tarot-share">오늘의 카드 친구에게 보내기</button>';
-      html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요<br>앞면 카드를 누르면 다시 돌아가고, 다시 뽑기로 카드 더미를 열 수 있어요</p>';
+      html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요<br>앞면 카드를 누르면 다시 돌아가고, 다시 뽑아 보기로 카드 더미를 열 수 있어요</p>';
     } else {
       if (drawn) html += '<p class="foot" style="margin:0 0 8px">오늘 뽑은 카드를 다시 열어요</p>';
-      html += '<div class="tarot-wrap deck"><span class="halo"></span>' + tarotBurstHtml() + tarotDeckHtml() + tarotCardHtml(0, { show: false }) + '</div>';
-      html += '<button type="button" class="btn-gold" id="drawBtn">🃏 카드 뽑기</button>';
-      html += drawn ? '<button type="button" class="btn-line" id="tarot-cancel">뽑아 둔 카드 보기</button>'
-        : '<p class="foot">카드 더미에서 오늘의 카드 한 장이 뽑혀요</p>';
+      html += '<div class="tarot-wrap deck"><span class="halo"></span>' + tarotBurstHtml() + tarotDeckHtml() + tarotCardHtml(0, { show: false }) +
+        '<button type="button" class="td-ask" id="drawBtn" aria-label="카드를 뽑아 주세요"><span class="td-ask-s" aria-hidden="true">✦</span>카드를 뽑아 주세요<span class="td-ask-s td-ask-s2" aria-hidden="true">✦</span></button>' +
+        '</div>';
+      html += drawn ? '<p class="td-link-wrap"><button type="button" class="td-link" id="tarot-cancel">← 뽑아 둔 카드 보기</button></p>'
+        : '<p class="foot">카드 위의 글씨를 톡 누르면 오늘의 카드가 뽑혀요</p>';
     }
     return html;
   }
@@ -902,11 +903,12 @@
         if (wrap) { wrap.classList.remove('spinning'); wrap.classList.add('revealed'); }
       }, (windup || 0) + TAROT_SPIN_MS);
     }
-    /* 카드 더미에서 한 장 뽑기: 오늘의 카드는 날짜+내 기둥으로 정해지므로 하루 동안 같은 카드 */
-    var btn = document.getElementById('drawBtn');
-    if (btn) btn.addEventListener('click', function () {
-      if (btn.getAttribute('data-busy')) return;
-      btn.setAttribute('data-busy', '1');
+    /* 카드 더미에서 한 장 뽑기: 오늘의 카드는 날짜+내 기둥으로 정해지므로 하루 동안 같은 카드.
+       카드 위 '카드를 뽑아 주세요' 문구를 톡 누르거나, 카드 판 아무 곳이나 누르면 바로 뽑힌다. */
+    var drawBusy = false;
+    function doDraw() {
+      if (drawBusy) return;
+      drawBusy = true;
       var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
       var total = jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()) + (my ? my.di : 11);
       var idx = total % 22;
@@ -917,7 +919,16 @@
       if (wrap) wrap.classList.add('picking');
       spinCard(card, wrap, 240);
       setTimeout(function () { tarotRedo = false; show('tarot'); }, 240 + TAROT_SPIN_MS + 1500);
+    }
+    var btn = document.getElementById('drawBtn');
+    if (btn) btn.addEventListener('click', function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (btn.getAttribute('data-busy')) return;
+      btn.setAttribute('data-busy', '1');
+      doDraw();
     });
+    var deckWrap = document.querySelector('.tarot-wrap.deck');
+    if (deckWrap) deckWrap.addEventListener('click', function () { doDraw(); });
     var redo = document.getElementById('tarot-redo');
     if (redo) redo.addEventListener('click', function () { tarotRedo = true; show('tarot'); });
     var cancel = document.getElementById('tarot-cancel');
