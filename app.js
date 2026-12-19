@@ -2233,12 +2233,12 @@
     }
     if (mbtiState.res) return mbtiResultHTML(mbtiState.res);
     return '<div class="hero"><p class="kicker">성격 한 조각</p><h1 class="script">MBTI 성격</h1>' +
-      '<p class="sub">열두 가지 질문에 답하면 내 유형과 성향을 알려 드려요.</p></div>' +
-      '<section class="panel"><p class="panel-k">🧩 검사 시작</p>' +
+      '<p class="sub">이미 아는 유형을 누르거나, 검사로 찾아보세요.</p></div>' +
+      '<section class="panel tone"><p class="panel-k">🔤 내 유형을 알고 있나요?</p>' +
+      '<p class="panel-t">네 글자를 그대로 누르면 바로 풀이가 열려요.</p>' + mbtiGridHTML('') + '</section>' +
+      '<section class="panel"><p class="panel-k">🧩 모르겠다면 · 검사로 찾기</p>' +
       '<p class="panel-t">두 선택지 중 더 나 같은 쪽을 고르면 돼요. 1분이면 끝나요.</p>' +
-      '<button type="button" class="btn-gold" data-act="start">MBTI 검사 시작하기</button></section>' +
-      '<section class="panel"><p class="panel-k">🔤 유형 직접 고르기</p>' + mbtiGridHTML('') +
-      '<p class="mbti-note">이미 아는 유형이 있으면 눌러서 바로 풀이를 볼 수 있어요.</p></section>';
+      '<button type="button" class="btn-gold" data-act="start">MBTI 검사 시작하기</button></section>';
   }
 
   function bindMbti() {
