@@ -288,6 +288,262 @@
     { n: '세계', k: '완성', t: '한 바퀴가 마무리되는 날이에요. 끝맺음을 깔끔하게 하면 다음이 가벼워져요.' }
   ];
 
+  /* ---------- 타로 카드 그림 ---------- */
+  var TAROT_ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI'];
+
+  function tcStarPath(cx, cy, ro, ri, n, rot) {
+    var pts = [];
+    var off = (rot || 0) * Math.PI / 180 - Math.PI / 2;
+    for (var i = 0; i < n * 2; i++) {
+      var ang = off + i * Math.PI / n;
+      var r = (i % 2 === 0) ? ro : ri;
+      pts.push((cx + r * Math.cos(ang)).toFixed(1) + ',' + (cy + r * Math.sin(ang)).toFixed(1));
+    }
+    return 'M' + pts.join(' L') + ' Z';
+  }
+  function tcRays(cx, cy, r1, r2, n, w, rot) {
+    var d = [];
+    var off = (rot || 0) * Math.PI / 180 - Math.PI / 2;
+    for (var i = 0; i < n; i++) {
+      var ang = off + i * 2 * Math.PI / n;
+      d.push('M' + (cx + r1 * Math.cos(ang)).toFixed(1) + ',' + (cy + r1 * Math.sin(ang)).toFixed(1) +
+        ' L' + (cx + r2 * Math.cos(ang)).toFixed(1) + ',' + (cy + r2 * Math.sin(ang)).toFixed(1));
+    }
+    return d.join(' ');
+  }
+  function tcSun(cx, cy, r, n) {
+    return '<circle class="gold" cx="' + cx + '" cy="' + cy + '" r="' + r + '"/>' +
+      '<circle class="wash" cx="' + cx + '" cy="' + cy + '" r="' + (r - 2.5) + '"/>' +
+      '<path class="gold" d="' + tcRays(cx, cy, r + 5, r + 12, n || 12, 1) + '"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 5) + '" class="ink"/>';
+  }
+  function tcMoon(cx, cy, r) {
+    return '<path class="wash" d="M' + (cx + r * 0.35) + ',' + (cy - r) + ' A' + r + ',' + r + ' 0 1,0 ' + (cx + r * 0.35) + ',' + (cy + r) +
+      ' A' + (r * 0.78) + ',' + (r * 0.78) + ' 0 1,1 ' + (cx + r * 0.35) + ',' + (cy - r) + ' Z"/>' +
+      '<path class="gold" d="M' + (cx + r * 0.35) + ',' + (cy - r) + ' A' + r + ',' + r + ' 0 1,0 ' + (cx + r * 0.35) + ',' + (cy + r) +
+      ' A' + (r * 0.78) + ',' + (r * 0.78) + ' 0 1,1 ' + (cx + r * 0.35) + ',' + (cy - r) + ' Z"/>';
+  }
+  function tcCup(cx, cy, s) {
+    s = s || 1;
+    return '<path class="ink" d="M' + (cx - 12 * s) + ',' + (cy - 8 * s) + ' h' + (24 * s) + ' c0,' + (12 * s) + ' ' + (-5 * s) + ',' + (16 * s) + ' ' + (-12 * s) + ',' + (16 * s) +
+      ' c' + (-7 * s) + ',0 ' + (-12 * s) + ',' + (-4 * s) + ' ' + (-12 * s) + ',' + (-16 * s) + ' Z"/>' +
+      '<path class="ink" d="M' + cx + ',' + (cy + 8 * s) + ' v' + (6 * s) + ' M' + (cx - 7 * s) + ',' + (cy + 15 * s) + ' h' + (14 * s) + '"/>';
+  }
+
+  function tarotArt(i) {
+    switch (i) {
+      case 0: /* 바보 - 절벽 끝의 햇살과 꽃 */
+        return tcSun(84, 34, 12, 12) +
+          '<path class="wash" d="M8 108 L44 108 L44 84 L58 84 L72 100 L120 100 L120 108 Z"/>' +
+          '<path class="ink" d="M8 108 L44 108 L44 84 L58 84 L72 100 L120 100"/>' +
+          '<path class="gold" d="' + tcStarPath(34, 62, 9, 3.6, 5) + '"/>' +
+          '<path class="ink" d="M24 84 C30 70 42 66 48 76 M36 78 C34 68 40 60 50 62"/>' +
+          '<circle class="goldf" cx="88" cy="76" r="2.2"/>';
+      case 1: /* 마법사 - 무한대와 지팡이 */
+        return '<path class="gold" d="M42 30 C42 20 60 20 60 30 C60 40 42 40 42 30 C42 20 60 20 60 30 C60 40 78 40 78 30 C78 20 60 20 60 30"/>' +
+          '<path class="ink" d="M60 44 V112"/>' +
+          '<path class="goldf" d="' + tcStarPath(60, 44, 9, 3.8, 5) + '"/>' +
+          '<path class="ink" d="M22 112 H98"/>' +
+          tcCup(30, 96, 0.6) +
+          '<path class="gold" d="M60 92 L66 100 H54 Z"/>' +
+          '<circle class="ink" cx="88" cy="98" r="7"/><path class="thin" d="' + tcStarPath(88, 98, 5.5, 2.2, 5) + '"/>';
+      case 2: /* 여사제 - 두 기둥 사이의 달 */
+        return '<rect class="wash" x="16" y="22" width="16" height="88" rx="2"/>' +
+          '<rect class="ink" x="16" y="22" width="16" height="88" rx="2"/>' +
+          '<rect class="ink" x="88" y="22" width="16" height="88" rx="2"/>' +
+          '<path class="bdim" d="M24 34 V98 M96 34 V98"/>' +
+          tcMoon(60, 60, 26) +
+          '<path class="gold" d="' + tcStarPath(60, 60, 6, 2.5, 6) + '"/>' +
+          '<path class="thin" d="M60 88 C50 96 70 100 60 110 M60 88 C70 96 50 100 60 110"/>';
+      case 3: /* 황후 - 월계관과 곡식 */
+        return '<path class="gold" d="M20 100 C16 60 40 24 60 24 C80 24 104 60 100 100"/>' +
+          '<path class="thin" d="M26 92 C26 80 34 70 44 64 M34 100 C38 88 48 80 58 74 M92 92 C88 78 78 68 68 62"/>' +
+          tcStarPath(0, 0, 0, 0, 1) + '' +
+          '<path class="goldf" d="' + tcStarPath(60, 60, 18, 7, 5) + '"/>' +
+          '<circle class="ink" cx="60" cy="60" r="26"/>' +
+          '<path class="ink" d="M44 86 H76"/>';
+      case 4: /* 황제 - 산 위의 해 */
+        return tcSun(60, 30, 11, 12) +
+          '<path class="wash" d="M10 106 L40 58 L54 78 L68 50 L110 106 Z"/>' +
+          '<path class="ink" d="M10 106 L40 58 L54 78 L68 50 L110 106"/>' +
+          '<path class="gold" d="M24 60 L30 50 L36 60 M86 60 L92 50 L98 60"/>' +
+          '<circle class="goldf" cx="68" cy="50" r="2"/>';
+      case 5: /* 교황 - 열쇠와 삼중관 */
+        return '<path class="ink" d="M40 100 C36 78 48 62 60 62 C72 62 84 78 80 100"/>' +
+          '<path class="ink" d="M60 62 V34"/><path class="gold" d="M46 44 H74 M42 52 H78"/>' +
+          '<circle class="goldf" cx="60" cy="30" r="3"/>' +
+          '<path class="gold" d="M44 102 V84 M76 102 V84"/>' +
+          '<circle class="ink" cx="44" cy="104" r="6"/><circle class="ink" cx="76" cy="104" r="6"/>' +
+          '<path class="ink" d="M44 104 H50 M76 104 H70"/>';
+      case 6: /* 연인 - 해와 달이 잇는 마음 */
+        return tcSun(32, 40, 11, 10) + tcMoon(90, 40, 16) +
+          '<path class="gold" d="M32 62 C44 84 76 84 88 62"/>' +
+          '<path class="ink" d="M60 104 C48 94 42 86 46 78 C49 72 57 72 60 79 C63 72 71 72 74 78 C78 86 72 94 60 104 Z"/>' +
+          '<path class="thin" d="M22 100 H44 M76 100 H98"/>';
+      case 7: /* 전차 - 바퀴와 별 */
+        return '<path class="gold" d="M60 16 V26"/>' +
+          '<path class="goldf" d="' + tcStarPath(60, 22, 7, 3, 5) + '"/>' +
+          '<circle class="ink" cx="60" cy="72" r="30"/><circle class="gold" cx="60" cy="72" r="20"/>' +
+          '<path class="gold" d="' + tcRays(60, 72, 6, 28, 8, 1) + '"/>' +
+          '<circle class="goldf" cx="60" cy="72" r="4"/>' +
+          '<path class="ink" d="M14 72 H30 M90 72 H106 M60 104 V112"/>' +
+          '<path class="thin" d="M34 108 H52 M68 108 H86"/>';
+      case 8: /* 힘 - 무한대와 사자 갈기 */
+        return '<path class="gold" d="M46 30 C46 20 60 20 60 30 C60 40 46 40 46 30 C46 20 60 20 60 30 C60 40 74 40 74 30 C74 20 60 20 60 30"/>' +
+          '<circle class="wash" cx="60" cy="80" r="30"/>' +
+          '<path class="gold" d="M60 46 C82 46 94 62 94 82 C94 100 78 112 60 112 C42 112 26 100 26 82 C26 62 38 46 60 46 Z"/>' +
+          '<circle class="ink" cx="60" cy="80" r="13"/>' +
+          '<circle class="inkf" cx="54" cy="77" r="1.6"/><circle class="inkf" cx="66" cy="77" r="1.6"/>' +
+          '<path class="ink" d="M56 86 C58 90 62 90 64 86"/>';
+      case 9: /* 은둔자 - 등불 */
+        return '<path class="gold" d="M44 44 H76 M60 44 V92"/>' +
+          '<path class="gold" d="M44 92 H76"/>' +
+          '<path class="ink" d="M52 44 V30 M68 44 V30"/><path class="gold" d="M50 30 H70"/>' +
+          '<path class="goldf" d="' + tcStarPath(60, 68, 11, 4.4, 6) + '"/>' +
+          '<circle class="thin" cx="60" cy="68" r="17"/>' +
+          '<path class="thin" d="M44 104 L52 96 M76 104 L68 96"/>' +
+          '<circle class="goldf" cx="32" cy="44" r="1.6"/><circle class="goldf" cx="88" cy="44" r="1.6"/>';
+      case 10: /* 운명의 수레바퀴 */
+        return '<circle class="ink" cx="60" cy="66" r="38"/><circle class="gold" cx="60" cy="66" r="30"/>' +
+          '<circle class="gold" cx="60" cy="66" r="10"/>' +
+          '<path class="gold" d="' + tcRays(60, 66, 10, 30, 8, 1) + '"/>' +
+          '<path class="ink" d="M60 18 V30 M60 102 V114 M22 66 H34 M86 66 H98"/>' +
+          '<path class="goldf" d="' + tcStarPath(60, 20, 5, 2, 5) + '"/>' +
+          '<circle class="inkf" cx="22" cy="66" r="2"/><circle class="inkf" cx="98" cy="66" r="2"/>';
+      case 11: /* 정의 - 저울 */
+        return '<path class="ink" d="M60 16 V104 M30 104 H90"/>' +
+          '<path class="gold" d="M60 30 L26 40 M60 30 L94 40"/>' +
+          '<path class="ink" d="M16 40 H36 M84 40 H104"/>' +
+          '<path class="ink" d="M16 40 L10 56 H42 L36 40"/>' +
+          '<path class="ink" d="M84 40 L78 56 H110 L104 40"/>' +
+          '<path class="gold" d="M10 56 C16 62 36 62 42 56 M78 56 C84 62 104 62 110 56"/>' +
+          '<path class="gold" d="M60 106 L66 114 H54 Z"/>';
+      case 12: /* 매달린 사람 - 나무와 매달린 영 */
+        return '<path class="ink" d="M24 18 H96 M60 18 V44"/>' +
+          '<circle class="gold" cx="60" cy="56" r="11"/>' +
+          '<path class="ink" d="M60 68 V90 M48 100 L60 98 L72 100 M40 88 C48 80 52 80 60 96 M80 88 C72 80 68 80 60 96"/>' +
+          '<path class="gold" d="M40 88 C48 82 52 82 60 96 M80 88 C72 82 68 82 60 96"/>' +
+          '<path class="thin" d="M20 106 H100"/>';
+      case 13: /* 죽음 - 낫과 장미 */
+        return '<path class="gold" d="M26 96 C36 46 66 24 96 22 C92 56 72 86 26 96 Z"/>' +
+          '<path class="ink" d="M26 96 L66 56 M20 104 L30 94"/>' +
+          '<path class="thin" d="M62 66 C64 54 76 48 86 52 C84 62 72 70 62 66 Z"/>' +
+          '<circle class="wash" cx="78" cy="42" r="10"/>' +
+          '<path class="ink" d="M40 106 H80"/>';
+      case 14: /* 절제 - 두 잔 사이의 물줄기 */
+        return tcCup(32, 40, 0.85) + tcCup(88, 92, 0.85) +
+          '<path class="gold" d="M36 62 C48 70 68 74 84 76"/>' +
+          '<path class="thin" d="M60 14 V22 M48 22 L52 32 M72 22 L68 32"/>' +
+          '<path class="gold" d="' + tcStarPath(60, 56, 6, 2.4, 8) + '"/>' +
+          '<path class="thin" d="M24 108 H96"/>';
+      case 15: /* 악마 - 뿔과 사슬 */
+        return '<path class="ink" d="M40 30 C38 18 50 14 56 24 M80 30 C82 18 70 14 64 24"/>' +
+          '<circle class="wash" cx="60" cy="52" r="20"/>' +
+          '<path class="ink" d="M44 52 C44 38 52 32 60 32 C68 32 76 38 76 52 C76 62 68 70 60 70 C52 70 44 62 44 52 Z"/>' +
+          '<path class="inkf" d="M53 48 L46 44 L49 54 Z M67 48 L74 44 L71 54 Z"/>' +
+          '<path class="ink" d="M53 60 H67 M56 60 V64 M64 60 V64"/>' +
+          '<path class="gold" d="M60 72 V92 M42 92 C42 80 52 76 60 84 C68 76 78 80 78 92"/>' +
+          '<circle class="ink" cx="42" cy="100" r="6"/><circle class="ink" cx="78" cy="100" r="6"/>' +
+          '<path class="gold" d="M42 106 V114 M78 106 V114"/>';
+      case 16: /* 탑 - 벼락 맞은 탑 */
+        return '<path class="ink" d="M42 110 V44 H78 V110"/>' +
+          '<path class="gold" d="M38 44 L60 26 L82 44"/>' +
+          '<path class="ink" d="M52 110 V84 H68 V110 M52 62 H68"/>' +
+          '<path class="goldf" d="M88 10 L72 38 L82 40 L70 62 L92 32 L82 30 Z"/>' +
+          '<path class="gold" d="M28 58 L36 62 M84 66 L94 70 M34 76 L40 74"/>' +
+          '<circle class="goldf" cx="34" cy="34" r="2"/><circle class="goldf" cx="92" cy="84" r="1.8"/>';
+      case 17: /* 별 - 큰 별과 작은 별들 */
+        return '<circle class="wash" cx="60" cy="58" r="30"/>' +
+          '<path class="goldf" d="' + tcStarPath(60, 56, 24, 9, 8) + '"/>' +
+          '<path class="thin" d="' + tcStarPath(60, 56, 12, 4.5, 8) + '"/>' +
+          '<path class="goldf" d="' + tcStarPath(24, 26, 6, 2.4, 5) + '"/>' +
+          '<path class="goldf" d="' + tcStarPath(96, 30, 6, 2.4, 5) + '"/>' +
+          '<path class="goldf" d="' + tcStarPath(22, 84, 5, 2, 5) + '"/>' +
+          '<path class="goldf" d="' + tcStarPath(98, 82, 5, 2, 5) + '"/>' +
+          '<path class="thin" d="M30 108 C44 100 76 100 90 108"/>' +
+          '<path class="gold" d="M60 86 V100"/>';
+      case 18: /* 달 - 초승달과 물길 */
+        return tcMoon(56, 40, 28) +
+          '<path class="goldf" d="' + tcStarPath(88, 28, 6, 2.4, 5) + '"/>' +
+          '<path class="goldf" d="' + tcStarPath(96, 48, 4, 1.6, 5) + '"/>' +
+          '<path class="ink" d="M24 112 V86 H34 V112 M86 112 V86 H96 V112"/>' +
+          '<path class="gold" d="M40 102 C48 96 56 106 64 100 C70 96 74 100 80 98"/>' +
+          '<circle class="goldf" cx="44" cy="74" r="2"/><circle class="goldf" cx="72" cy="74" r="2"/>';
+      case 19: /* 태양 - 해바라기 */
+        return '<circle class="gold" cx="60" cy="62" r="24"/>' +
+          '<path class="gold" d="' + tcRays(60, 62, 30, 44, 12, 1.4) + '"/>' +
+          '<circle class="wash" cx="60" cy="62" r="20"/>' +
+          '<path class="gold" d="' + tcRays(60, 62, 8, 22, 16, 1) + '"/>' +
+          '<circle class="ink" cx="60" cy="62" r="8"/>' +
+          '<path class="ink" d="M60 88 V112 M60 102 C50 98 44 94 40 86 M60 102 C70 98 76 94 80 86"/>';
+      case 20: /* 심판 - 나팔과 깃발 */
+        return '<path class="gold" d="M14 44 L70 66 L60 80 L10 56 Z"/>' +
+          '<path class="wash" d="M70 66 L110 40 L112 62 L60 80 Z"/>' +
+          '<path class="ink" d="M70 66 L110 40 L112 62 L60 80 Z"/>' +
+          '<path class="gold" d="' + tcRays(20, 40, 8, 22, 5, 1) + '"/>' +
+          '<path class="thin" d="M34 96 H86 M34 106 H72"/>';
+      case 21: /* 세계 - 월계관과 별 */
+        return '<ellipse class="ink" cx="60" cy="64" rx="24" ry="34"/>' +
+          '<ellipse class="gold" cx="60" cy="64" rx="19" ry="29"/>' +
+          '<path class="goldf" d="' + tcStarPath(60, 64, 10, 4, 5) + '"/>' +
+          '<path class="gold" d="M26 24 C30 38 34 50 36 60 M94 24 C90 38 86 50 84 60 M26 104 C30 90 34 78 36 68 M94 104 C90 90 86 78 84 68"/>' +
+          '<circle class="goldf" cx="20" cy="18" r="2.4"/><circle class="goldf" cx="100" cy="18" r="2.4"/>' +
+          '<circle class="goldf" cx="20" cy="110" r="2.4"/><circle class="goldf" cx="100" cy="110" r="2.4"/>';
+    }
+    return '';
+  }
+
+  function tarotBackSvg() {
+    var s = '<svg class="tc-back" viewBox="0 0 196 312" preserveAspectRatio="none" aria-hidden="true">';
+    s += '<defs><pattern id="tcLat" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+      '<path class="bdim" d="M9 1 L17 9 L9 17 L1 9 Z"/><circle cx="9" cy="9" r="1.3" class="bfill"/></pattern>' +
+      '<radialGradient id="tcOn" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#1d2a63"/><stop offset="100%" stop-color="#0e1634"/></radialGradient></defs>';
+    s += '<rect x="6" y="6" width="184" height="300" rx="7" class="bgold"/>';
+    s += '<rect x="11" y="11" width="174" height="290" rx="5" class="bdim"/>';
+    s += '<rect x="14" y="14" width="168" height="284" rx="4" fill="url(#tcLat)" opacity=".6"/>';
+    s += '<rect x="14" y="14" width="168" height="284" rx="4" fill="none" class="bdim"/>';
+    s += '<ellipse cx="98" cy="156" rx="58" ry="86" fill="url(#tcOn)" class="bgold"/>';
+    s += '<ellipse cx="98" cy="156" rx="52" ry="80" class="bdim"/>';
+    s += '<path class="bgold" d="M112 122 A34 34 0 1 0 112 190 A27 27 0 1 1 112 122 Z"/>';
+    s += '<path class="bfill" d="' + tcStarPath(100, 156, 20, 7.5, 8) + '"/>';
+    s += '<circle class="bgold" cx="98" cy="156" r="41"/>';
+    s += '<path class="bdim" d="' + tcRays(98, 156, 46, 50, 24, 1) + '"/>';
+    s += '<path class="bgold" d="' + tcStarPath(28, 28, 6, 2.4, 4) + '"/>';
+    s += '<path class="bgold" d="' + tcStarPath(168, 28, 6, 2.4, 4) + '"/>';
+    s += '<path class="bgold" d="' + tcStarPath(28, 284, 6, 2.4, 4) + '"/>';
+    s += '<path class="bgold" d="' + tcStarPath(168, 284, 6, 2.4, 4) + '"/>';
+    s += '<path class="bdim" d="M98 20 V28 M98 284 V292 M20 156 H28 M168 156 H176"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function tarotBurstHtml() {
+    var s = '<span class="tarot-burst"><b></b><b></b>';
+    for (var k = 0; k < 16; k++) {
+      s += '<i style="--a:' + (k * 22.5) + 'deg;animation-delay:' + ((k % 4) * 0.05) + 's"></i>';
+    }
+    return s + '</span>';
+  }
+
+  function tarotCardHtml(idx, o) {
+    var t = TAROT[idx];
+    var cls = 'tarot-card' + (o && o.show ? ' show' : '');
+    var tag = o && o.button ? 'button' : 'div';
+    var s = '<div class="tarot-hold"><' + tag + (o && o.button ? ' id="drawBtn" aria-label="카드 뽑기"' : '') + ' class="' + cls + '">';
+    s += '<div class="face back">' + tarotBackSvg() + '</div>';
+    s += '<div class="face front"><span class="tc-frame"></span>' +
+      (o && o.show
+        ? '<div class="tc-body"><div class="tc-num">' + TAROT_ROMAN[idx] + '</div>' +
+          '<div class="tc-art"><svg class="tc-svg" viewBox="0 0 120 120" aria-hidden="true">' + tarotArt(idx) + '</svg></div>' +
+          '<div><div class="tc-rule"></div><div class="tc-title">' + t.n + '</div><div class="tc-key">' + t.k + '</div></div></div>'
+        : '<div class="tc-body"><div class="tc-num">?</div><div class="tc-art"><svg class="tc-svg" viewBox="0 0 120 120" aria-hidden="true">' +
+          '<path class="gold" d="' + tcStarPath(60, 60, 34, 8, 4) + '"/><circle class="gold" cx="60" cy="60" r="40"/>' +
+          '<path class="thin" d="' + tcRays(60, 60, 46, 52, 8, 1) + '"/></svg></div>' +
+          '<div><div class="tc-rule"></div><div class="tc-title">오늘의 카드</div><div class="tc-key">TAP</div></div></div>');
+    s += '</div></' + tag + '></div>';
+    return s;
+  }
+
   /* ---------- 생년월일 ---------- */
   var P = { name: '', birth: '', hour: '', cal: 's', lunar: '', leap: false };
   var calState = { s: 's', g: 's' };
@@ -453,19 +709,17 @@
 
     var html = '<div class="hero"><p class="kicker">하루 한 장</p><h1 class="script">오늘의 타로</h1>' +
       '<p class="sub">마음속으로 질문을 하나 정하고 카드를 눌러 보세요</p></div>';
+    html = html.replace('마음속', '마음속');
 
     if (drawn) {
-      var t = TAROT[parseInt(saved, 10)];
-      html += '<div class="tarot-wrap"><div class="tarot-card show"><div class="face back"><span class="glyph">✦</span></div>' +
-        '<div class="face front"><span class="tarot-no">' + (parseInt(saved, 10) + 1) + '</span>' +
-        '<span class="tarot-name script">' + t.n + '</span><span class="tarot-k">' + t.k + '</span></div></div></div>';
+      var idx = parseInt(saved, 10);
+      var t = TAROT[idx];
+      html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(idx, { show: true }) + '</div>';
       html += '<section class="panel"><p class="panel-k">오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
       html += '<button type="button" class="palm-book" id="tarot-share">오늘의 카드 친구에게 보내기</button>';
       html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요</p>';
     } else {
-      html += '<div class="tarot-wrap"><button id="drawBtn" class="tarot-card" aria-label="카드 뽑기">' +
-        '<div class="face back"><span class="glyph">✦</span></div>' +
-        '<div class="face front"><span class="tarot-no">?</span><span class="tarot-name script">카드</span></div></button></div>';
+      html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(0, { show: false, button: true }) + '</div>';
       html += '<p class="foot">카드를 누르면 오늘의 카드가 열려요</p>';
     }
     return html;
@@ -481,12 +735,19 @@
     var btn = document.getElementById('drawBtn');
     if (!btn) return;
     btn.addEventListener('click', function () {
+      if (btn.getAttribute('data-busy')) return;
+      btn.setAttribute('data-busy', '1');
       var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
       var total = jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()) + (my ? my.di : 11);
       var idx = total % 22;
       set(key, String(idx));
-      btn.classList.add('show');
-      setTimeout(function () { show('tarot'); }, 700);
+      var wrap = document.querySelector('.tarot-wrap');
+      if (wrap) wrap.classList.add('drawing');
+      setTimeout(function () {
+        btn.classList.add('show');
+        if (wrap) wrap.classList.add('revealed');
+      }, 220);
+      setTimeout(function () { show('tarot'); }, 220 + 1650);
     });
   }
 
