@@ -286,10 +286,47 @@
       '<div class="luck-i"><span class="luck-k">좋은 시간</span><span class="luck-v">' + luckHour + '</span></div>' +
       '</section>';
 
-    html += '<section class="panel tip"><p class="panel-k">오늘의 한마디</p><p class="panel-t script-s">' + pick(TIP, r) + '</p></section>';
-    html += '<p class="foot">양력·절기 기준으로 계산한 재미용 풀이예요</p>';
+    var tipText = pick(TIP, r);
+    html += '<section class="panel tip"><p class="panel-k">오늘의 한마디</p><p class="panel-t script-s">' + tipText + '</p></section>';
+    todayShareText = '오늘의 기운 ' + scores.all + '점' + (tone ? ' · ' + tone + '의 날' : '') + '\n' + tipText;
+    html += '<button type="button" class="palm-book" id="today-share">오늘 운세 친구에게 보내기</button>';
+    html += '<p class="foot">양력·절기 기준으로 계산한 재미용 풀이예요<br>입력한 생년월일은 이 폰에만 저장돼요<br>폰의 공유 버튼에서 홈 화면에 추가하면 앱처럼 열려요</p>';
 
     return html;
+  }
+
+  var todayShareText = '';
+  var SHARE_URL = 'https://durisoe-rgb.github.io/alice-saju/';
+
+  function fallbackCopy(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('복사했어요');
+    } catch (e) { toast('복사가 안 돼요'); }
+  }
+
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast('복사했어요'); }, function () { fallbackCopy(t); });
+    } else fallbackCopy(t);
+  }
+
+  function shareOrCopy(text) {
+    var full = text + '\n' + SHARE_URL;
+    if (navigator.share) {
+      navigator.share({ title: '앨리스 사주 — 오늘의 기운', text: text, url: SHARE_URL }).catch(function () { });
+      return;
+    }
+    copyText(full);
+  }
+
+  function bindToday() {
+    var b = document.getElementById('today-share');
+    if (b) b.addEventListener('click', function () { shareOrCopy(todayShareText); });
   }
 
   function line(mark, texts, r) {
@@ -314,6 +351,7 @@
         '<div class="face front"><span class="tarot-no">' + (parseInt(saved, 10) + 1) + '</span>' +
         '<span class="tarot-name script">' + t.n + '</span><span class="tarot-k">' + t.k + '</span></div></div></div>';
       html += '<section class="panel"><p class="panel-k">오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
+      html += '<button type="button" class="palm-book" id="tarot-share">오늘의 카드 친구에게 보내기</button>';
       html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요</p>';
     } else {
       html += '<div class="tarot-wrap"><button id="drawBtn" class="tarot-card" aria-label="카드 뽑기">' +
@@ -325,6 +363,12 @@
   }
 
   function bindTarot() {
+    var sh = document.getElementById('tarot-share');
+    if (sh) sh.addEventListener('click', function () {
+      var k = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
+      var tt = TAROT[parseInt(get(k), 10)];
+      if (tt) shareOrCopy('오늘의 타로 · ' + tt.n + ' (' + tt.k + ')\n' + tt.t);
+    });
     var btn = document.getElementById('drawBtn');
     if (!btn) return;
     btn.addEventListener('click', function () {
@@ -411,6 +455,7 @@
       lottoBallHTML(lottoState.bonus, sc[lottoState.bonus], true) + '</div>' +
       '<p class="panel-t" style="margin-top:12px">번호 평균 사주 점수 <b style="color:var(--gold)">' + avg.toFixed(1) + ' </b>/ 10</p></section>';
     html += '<button type="button" class="palm-book" id="lotto-draw">번호 다시 뽑기</button>';
+    html += '<button type="button" class="palm-book" id="lotto-copy">이 번호 복사하기</button>';
 
     var ranked = [];
     for (var n = 1; n <= 45; n++) ranked.push([n, sc[n]]);
@@ -429,6 +474,11 @@
   }
 
   function bindLotto() {
+    var cp = document.getElementById('lotto-copy');
+    if (cp) cp.addEventListener('click', function () {
+      if (!lottoState.nums) return;
+      copyText('행운의 번호 ' + lottoState.nums.join(', ') + ' + ' + lottoState.bonus + ' (앨리스 사주)');
+    });
     var b = document.getElementById('lotto-draw');
     if (b) b.addEventListener('click', function () {
       var w = lottoWeights();
@@ -1262,7 +1312,7 @@
       '<div class="pf-opt">' +
       '<label class="pf-opt-btn"><input type="file" id="palm-pick" accept="image/*" class="pf-file"><span>사진 고르기</span></label>' +
       '</div>' +
-      '<p class="pf-note">폰 카메라로 찍은 사진도 여기서 골라 올릴 수 있어요</p>' +
+      '<p class="pf-note">밝은 곳에서 손바닥을 펴고 그림자 없이 찍어 주세요. 사진은 이 폰에만 저장돼요</p>' +
       '</div>' +
       '<button type="button" class="palm-book" id="palm-book">' +
       (palmState.res ? '종합 풀이 다시 보기' : '종합 풀이 보기') + '</button>' +
@@ -1393,7 +1443,7 @@
     current = tab;
     try { sessionStorage.setItem('saju.tab', tab); } catch (e) { }
     var view = document.getElementById('view');
-    if (tab === 'today') view.innerHTML = renderToday();
+    if (tab === 'today') { view.innerHTML = renderToday(); bindToday(); }
     else if (tab === 'tarot') { view.innerHTML = renderTarot(); bindTarot(); }
     else if (tab === 'gunghap') { view.innerHTML = renderGunghap(); bindGunghap(); }
     else if (tab === 'star') { view.innerHTML = renderStar(); }
@@ -1477,7 +1527,7 @@
     var btn = document.getElementById('s-mode');
     if (direct && !direct.hidden) { direct.hidden = true; wheel.hidden = false; btn.textContent = '직접 입력'; }
     initDateWheels('s', P.birth, P.hour);
-    document.getElementById('setup-title').textContent = edit ? '내 정보 고치기' : '내 사주 등록';
+    document.getElementById('setup-title').textContent = edit ? '내 정보 고치기' : '앨리스 사주에 오신 걸 환영해요';
   }
 
   function bindSetup() {
