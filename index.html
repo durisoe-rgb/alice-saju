@@ -426,13 +426,14 @@ input:focus{outline:none;border-color:var(--gold)}
   font-family:var(--serif);font-size:17px;letter-spacing:.06em;color:#ffe7ad;
   text-shadow:0 0 14px rgba(255,214,120,.6),0 0 2px rgba(255,244,214,.85);
   animation:tdAsk 2.8s ease-in-out infinite;transition:transform .15s,opacity .15s}
+.td-ask{text-shadow:0 0 16px rgba(255,214,120,.75),0 0 2px rgba(255,244,214,.95)}
 .td-ask:active{transform:translateX(-50%) scale(.94);opacity:.8}
 .td-ask-s{font-size:11px;line-height:1;color:#ffe7ad;animation:tdTw 2.4s ease-in-out infinite}
 .td-ask-s2{animation-delay:-1.2s}
-@keyframes tdAsk{0%,100%{opacity:.68}50%{opacity:1}}
+@keyframes tdAsk{0%,100%{opacity:.78}50%{opacity:1}}
 @keyframes tdTw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
 .tarot-wrap.picking .td-ask{opacity:0;pointer-events:none}
-.tarot-wrap.deck{cursor:pointer}
+.tarot-wrap.deck{cursor:pointer;padding-bottom:56px}
 /* 가벼운 텍스트 링크 버튼 (다시 뽑아 보기 · 뽑아 둔 카드 보기) */
 .td-link-wrap{margin:2px 0 6px;text-align:center}
 .td-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;background:none;border:0;cursor:pointer;
@@ -872,6 +873,6 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>
