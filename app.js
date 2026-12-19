@@ -15,11 +15,15 @@
 
   var TODAY = new Date();
 
-  /* 점수 높낮이: 0.7 이상 높음(hi), 0.45 미만 낮음(lo) */
+  /* 점수 높낮이 5단계: lv5(아주 높음) ~ lv1(아주 낮음) */
   function scLvl(s, max) {
     var p = max ? (Number(s) / max) : 0;
     if (!isFinite(p)) return '';
-    return p >= 0.7 ? 'hi' : (p < 0.45 ? 'lo' : 'mid');
+    if (p >= 0.85) return 'lv5';
+    if (p >= 0.70) return 'lv4';
+    if (p >= 0.55) return 'lv3';
+    if (p >= 0.40) return 'lv2';
+    return 'lv1';
   }
   function palmEmoji(name) {
     var n = String(name || '');

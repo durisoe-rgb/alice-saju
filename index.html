@@ -129,16 +129,32 @@ body::before{
 .bar i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.09)}
 .bar i.on{background:linear-gradient(90deg,#bd9a5c,#e9d3a1)}
 .row-n{width:auto;min-width:36px;text-align:right;font-size:15px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;flex:none}
-/* 점수 높낮이 강조 */
-.row.hi .row-l{color:#ffe7ad}
-.row.hi .bar i.on,.bar.hi i.on{background:linear-gradient(90deg,#f4b942,#ffe89e);box-shadow:0 0 9px rgba(255,214,120,.55)}
-.row.hi .row-n{color:#ffd977;font-size:16px;text-shadow:0 0 12px rgba(255,214,120,.55)}
-.row.lo .row-l{color:#d9a9a3}
-.row.lo .bar i{background:rgba(208,82,74,.16)}
-.row.lo .bar i.on,.bar.lo i.on{background:linear-gradient(90deg,#7d3a36,#e0605a)}
-.row.lo .row-n{color:#ef8178}
-.score-big b.hi{color:#ffd977;text-shadow:0 0 24px rgba(255,214,120,.55)}
-.score-big b.lo{color:#e8756c}
+/* 점수 높낮이 강조: 5단계(약한 색 → 진한 색) */
+.row .row-n{transition:color .15s}
+.lv1 .row-n,.row-n.lv1{color:#8e97b8;font-weight:500}
+.lv2 .row-n,.row-n.lv2{color:#b9a67c;font-weight:600}
+.lv3 .row-n,.row-n.lv3{color:#d9c08a;font-weight:600}
+.lv4 .row-n,.row-n.lv4{color:#ffd977;font-weight:700;text-shadow:0 0 10px rgba(255,214,120,.45)}
+.lv5 .row-n,.row-n.lv5{color:#ffc247;font-weight:800;font-size:17px;text-shadow:0 0 15px rgba(255,190,70,.65)}
+.row.lv1 .row-l{color:#9aa0b8}
+.row.lv2 .row-l{color:#c7c4d2}
+.row.lv3 .row-l{color:#e8e2d4}
+.row.lv4 .row-l{color:#ffe7ad}
+.row.lv5 .row-l{color:#ffe7ad}
+.bar.lv1 i.on{background:linear-gradient(90deg,#454c66,#6e7694)}
+.bar.lv2 i.on{background:linear-gradient(90deg,#7f7358,#b3a07a)}
+.bar.lv3 i.on{background:linear-gradient(90deg,#b5955a,#e3c990)}
+.bar.lv4 i.on{background:linear-gradient(90deg,#e6b04a,#ffe39a);box-shadow:0 0 7px rgba(255,214,120,.35)}
+.bar.lv5 i.on{background:linear-gradient(90deg,#ffb12a,#fff0b8);box-shadow:0 0 12px rgba(255,200,80,.7)}
+.bar.lv1 i{background:rgba(110,120,160,.16)}
+.bar.lv2 i{background:rgba(140,130,110,.16)}
+.bar.lv4 i{background:rgba(255,214,120,.12)}
+.bar.lv5 i{background:rgba(255,200,80,.18)}
+.score-big b.lv1{color:#8e97b8}
+.score-big b.lv2{color:#b9a67c}
+.score-big b.lv3{color:#d9c08a}
+.score-big b.lv4{color:#ffd977;text-shadow:0 0 20px rgba(255,214,120,.45)}
+.score-big b.lv5{color:#ffc247;text-shadow:0 0 26px rgba(255,190,70,.7)}
 
 /* 문장 목록 */
 .line{display:flex;gap:11px;margin:0;padding:11px 0;font-size:14.5px;line-height:1.72;color:#e7e3d7}
@@ -250,8 +266,12 @@ input:focus{outline:none;border-color:var(--gold)}
 }
 .ring::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#0d1430}
 .ring b,.ring span{position:relative;z-index:1}
-.ring.hi b{color:#ffd977;text-shadow:0 0 14px rgba(255,214,120,.55)}
-.ring.lo b{color:#ef8178}
+.ring b{transition:color .15s}
+.ring.lv1 b{color:#8e97b8}
+.ring.lv2 b{color:#b9a67c}
+.ring.lv3 b{color:#d9c08a}
+.ring.lv4 b{color:#ffd977;text-shadow:0 0 14px rgba(255,214,120,.5)}
+.ring.lv5 b{color:#ffc247;text-shadow:0 0 16px rgba(255,190,70,.7)}
 .ring b{font-family:var(--serif);font-size:34px;line-height:1;color:var(--gold);font-weight:500}
 .ring span{font-size:11px;color:var(--gold-dim);margin-top:2px}
 .gh-headline{margin:0;font-family:var(--serif);font-size:18px;color:#f4ecdb}
@@ -388,8 +408,11 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
 .pf-sc{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
 .pf-sc .bar{flex:1}
 .pf-sc-n{font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums;flex:none}
-.pf-sc-n.hi{color:#ffd977;font-weight:700;text-shadow:0 0 10px rgba(255,214,120,.5)}
-.pf-sc-n.lo{color:#ef8178}
+.pf-sc-n.lv1{color:#8e97b8;font-weight:500}
+.pf-sc-n.lv2{color:#b9a67c}
+.pf-sc-n.lv3{color:#d9c08a}
+.pf-sc-n.lv4{color:#ffd977;font-weight:700;text-shadow:0 0 10px rgba(255,214,120,.45)}
+.pf-sc-n.lv5{color:#ffc247;font-weight:800;font-size:14px;text-shadow:0 0 12px rgba(255,190,70,.65)}
 .pf-sc-n::after{content:" / 10";font-size:11px;color:var(--gold-dim)}
 .pf-close{margin:14px 0 0;padding-top:14px;border-top:1px solid rgba(227,200,139,.09);
   font-family:var(--serif);font-size:15px;line-height:1.75;color:#f3ecdb}
@@ -514,6 +537,6 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
