@@ -205,6 +205,7 @@ input:focus{outline:none;border-color:var(--gold)}
 .wheel[hidden],.direct[hidden]{display:none}
 .fld-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .fld-l{font-size:12px;letter-spacing:.05em;color:var(--gold-dim)}
+.cal-row{align-self:flex-start}
 .mini-toggle{background:none;border:1px solid var(--line2);color:var(--gold);border-radius:999px;font-family:var(--sans);font-size:11.5px;padding:5px 12px;line-height:1.4;cursor:pointer}
 .direct{display:flex;align-items:center;gap:6px}
 .direct input{flex:1;text-align:center;font-variant-numeric:tabular-nums}
@@ -372,7 +373,7 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
 <div id="setup">
   <div class="setup-in">
     <h2 id="setup-title">내 사주 등록</h2>
-    <p class="note">태어난 날을 넣으면 오늘의 기운과 궁합을 볼 수 있어요. 입력한 정보는 이 폰에만 저장되고, 지금은 양력만 계산해요.</p>
+    <p class="note">태어난 날을 넣으면 오늘의 기운과 궁합을 볼 수 있어요. 음력으로 넣으면 양력으로 바꿔서 계산하고, 입력한 정보는 이 폰에만 저장돼요.</p>
     <div class="form">
       <label class="fld"><span>이름 또는 애칭</span><input id="s-name" type="text" placeholder="예: 하늘"></label>
       <div class="fld">
@@ -383,7 +384,14 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
         </span>
       </div>
       <div class="fld">
-        <div class="fld-h"><span class="fld-l">생년월일 (양력)</span><button type="button" class="mini-toggle" id="s-mode">직접 입력</button></div>
+        <span class="fld-l">생년월일 기준</span>
+        <span class="seg-mini cal-row" id="s-cal">
+          <button type="button" data-c="s" class="on">양력으로 보기</button>
+          <button type="button" data-c="l">음력으로 보기</button>
+        </span>
+      </div>
+      <div class="fld">
+        <div class="fld-h"><span class="fld-l" id="s-date-label">생년월일 (양력)</span><button type="button" class="mini-toggle" id="s-mode">직접 입력</button></div>
         <div class="wheel" id="s-date">
           <div class="wheel-col" id="s-year" aria-label="년"></div>
           <div class="wheel-col" id="s-month" aria-label="월"></div>
@@ -395,6 +403,7 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
           <input id="s-m" type="number" inputmode="numeric" placeholder="월" min="1" max="12"><em>월</em>
           <input id="s-d" type="number" inputmode="numeric" placeholder="일" min="1" max="31"><em>일</em>
         </div>
+        <button type="button" class="mini-toggle cal-row" id="s-leap" hidden>이 달이 윤달이에요</button>
       </div>
       <div class="fld"><span>태어난 시간 (모르면 그대로 두세요)</span>
         <div class="wheel" id="s-hour-wrap">
@@ -409,6 +418,6 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
 </div>
 
 <div id="toast"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

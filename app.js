@@ -40,6 +40,103 @@
     var i = (jdn(y, m, d) + 49) % 60;
     return (i + 60) % 60;
   }
+
+  /* ---------- 음력 ↔ 양력 (1930~2050, 한국천문연구원 음력 기준) ---------- */
+  var LUNAR_BASE = 1930;
+  var LUNAR_DATA = [
+    52518, 1319, 2647, 45750, 2778, 1748, 28329, 1865, 63123, 2707,
+    1323, 51803, 2413, 2922, 39764, 2980, 2889, 23187, 2709, 62763,
+    1325, 2733, 46442, 3506, 3492, 32073, 3402, 72341, 2710, 1366,
+    51893, 2773, 1746, 36517, 3749, 3658, 27798, 2715, 62806, 1386,
+    2905, 46930, 1874, 1829, 38475, 2635, 70315, 685, 1387, 52073,
+    3497, 3474, 39717, 3365, 88653, 2646, 694, 54701, 1748, 3497,
+    48530, 3730, 3366, 27222, 2647, 70326, 2906, 1748, 44745, 1865,
+    1683, 38183, 1323, 2651, 21850, 874, 64341, 2980, 2889, 47763,
+    2709, 1325, 27229, 2733, 79274, 1490, 3493, 48458, 3402, 2709,
+    38189, 1366, 2741, 21930, 1746, 52901, 3749, 3658, 44182, 3227,
+    1370, 27349, 2921, 96082, 1874, 2853, 54859, 2635, 1195, 42331,
+    1389, 2921, 23378, 3474, 64805, 3365, 2637, 46253, 694, 1461,
+    26025
+  ];
+  var LUNAR_EPOCH = jdn(1930, 1, 30);
+
+  function lunarData(y) {
+    return (y >= LUNAR_BASE && y < LUNAR_BASE + LUNAR_DATA.length) ? LUNAR_DATA[y - LUNAR_BASE] : 0;
+  }
+  function lunarLeapMonth(y) { var d = lunarData(y); return d ? Math.floor(d / 8192) : 0; }
+  function lunarMonths(y) {
+    var d = lunarData(y), out = [];
+    if (!d) return out;
+    var leap = Math.floor(d / 8192), mask = d % 8192, idx = 0;
+    for (var m = 1; m <= 12; m++) {
+      out.push({ m: m, leap: false, days: ((mask >> idx) & 1) ? 30 : 29 });
+      idx++;
+      if (leap === m) {
+        out.push({ m: m, leap: true, days: ((mask >> idx) & 1) ? 30 : 29 });
+        idx++;
+      }
+    }
+    return out;
+  }
+  function lunarMonthDays(y, m, leap) {
+    var l = lunarMonths(y);
+    for (var i = 0; i < l.length; i++) if (l[i].m === m && l[i].leap === !!leap) return l[i].days;
+    return 0;
+  }
+  function lunarYearDays(y) {
+    var l = lunarMonths(y), n = 0;
+    for (var i = 0; i < l.length; i++) n += l[i].days;
+    return n || 354;
+  }
+  function lunarAbs(y, m, d, leap) {
+    var s = 0, i;
+    for (i = LUNAR_BASE; i < y; i++) s += lunarYearDays(i);
+    var l = lunarMonths(y);
+    for (i = 0; i < l.length; i++) {
+      if (l[i].m === m && l[i].leap === !!leap) break;
+      s += l[i].days;
+    }
+    s += d;
+    return s;
+  }
+  var LUNAR_ZERO = null;
+  function lunarZero() {
+    if (LUNAR_ZERO === null) LUNAR_ZERO = lunarAbs(LUNAR_BASE, 1, 1, false);
+    return LUNAR_ZERO;
+  }
+  function jdnToYMD(j) {
+    var a = j + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4);
+    var d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4), m = Math.floor((5 * e + 2) / 153);
+    var day = e - Math.floor((153 * m + 2) / 5) + 1;
+    var month = m + 3 - 12 * Math.floor(m / 10);
+    var year = 100 * b + d - 4800 + Math.floor(m / 10);
+    return { y: year, m: month, d: day, leap: false };
+  }
+  function lunarToSolar(y, m, d, leap) {
+    if (!lunarData(y) || m < 1 || m > 12 || d < 1) return null;
+    if (d > lunarMonthDays(y, m, leap)) return null;
+    return jdnToYMD(LUNAR_EPOCH + (lunarAbs(y, m, d, leap) - lunarZero()));
+  }
+  function solarToLunar(y, m, d) {
+    if (!lunarData(y)) return null;
+    var target = lunarZero() + (jdn(y, m, d) - LUNAR_EPOCH);
+    var yy = y, guard = 0;
+    while (yy > LUNAR_BASE && lunarAbs(yy, 1, 1, false) > target && guard++ < 200) yy--;
+    guard = 0;
+    while (lunarData(yy + 1) && lunarAbs(yy + 1, 1, 1, false) <= target && guard++ < 200) yy++;
+    if (!lunarData(yy)) return null;
+    var lp = lunarLeapMonth(yy), mm = 0, leap = false;
+    for (var i = 12; i >= 1; i--) {
+      if (target >= lunarAbs(yy, i, 1, false)) {
+        mm = i;
+        leap = (lp === i) && (target >= lunarAbs(yy, i, 1, true));
+        break;
+      }
+    }
+    if (!mm) return null;
+    return { y: yy, m: mm, d: target - lunarAbs(yy, mm, 1, leap) + 1, leap: leap };
+  }
+  function ymdStr(o) { return o ? o.y + '-' + pad2(o.m) + '-' + pad2(o.d) : ''; }
   /* 절기 기준(근사) 월지 */
   function monthBranchIndex(m, d) {
     var v = m * 100 + d;
@@ -192,7 +289,9 @@
   ];
 
   /* ---------- 생년월일 ---------- */
-  var P = { name: '', birth: '', hour: '' };
+  var P = { name: '', birth: '', hour: '', cal: 's', lunar: '', leap: false };
+  var calState = { s: 's', g: 's' };
+  var leapState = { s: false, g: false };
   var my = null;
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -202,6 +301,9 @@
     P.name = get('saju.name') || '';
     P.birth = get('saju.birth') || '';
     P.hour = get('saju.hour') || '';
+    P.cal = get('saju.cal') === 'l' ? 'l' : 's';
+    P.lunar = get('saju.lunar') || '';
+    P.leap = get('saju.leap') === '1';
     if (P.birth) {
       var b = P.birth.split('-');
       var hh = P.hour === '' ? null : parseInt(P.hour.split(':')[0], 10);
@@ -515,14 +617,17 @@
 
     html += '<section class="panel form">' +
       '<label class="fld"><span>상대 이름</span><input id="g-name" type="text" value="' + esc(gName) + '" placeholder="이름 또는 애칭"></label>' +
-      '<div class="fld"><div class="fld-h"><span class="fld-l">생년월일 (양력)</span><button type="button" class="mini-toggle" id="g-mode">직접 입력</button></div>' +
+      '<div class="fld"><span class="fld-l">생년월일 기준</span>' +
+      '<span class="seg-mini cal-row" id="g-cal"><button type="button" data-c="s" class="on">양력으로 보기</button><button type="button" data-c="l">음력으로 보기</button></span></div>' +
+      '<div class="fld"><div class="fld-h"><span class="fld-l" id="g-date-label">생년월일 (양력)</span><button type="button" class="mini-toggle" id="g-mode">직접 입력</button></div>' +
       '<div class="wheel" id="g-date"><div class="wheel-col" id="g-year"></div><div class="wheel-col" id="g-month"></div><div class="wheel-col" id="g-day"></div>' +
       '<div class="wheel-band"></div></div>' +
       '<div class="direct" id="g-direct" hidden>' +
       '<input id="g-y" type="number" inputmode="numeric" placeholder="년"><em>년</em>' +
       '<input id="g-m" type="number" inputmode="numeric" placeholder="월"><em>월</em>' +
       '<input id="g-d" type="number" inputmode="numeric" placeholder="일"><em>일</em>' +
-      '</div></div>' +
+      '</div>' +
+      '<button type="button" class="mini-toggle cal-row" id="g-leap" hidden>이 달이 윤달이에요</button></div>' +
       '<div class="fld"><span>태어난 시간 (모르면 그대로 두세요)</span><div class="wheel" id="g-hour-wrap">' +
       '<div class="wheel-col" id="g-hour"></div><div class="wheel-band"></div></div></div>' +
       '<button id="g-go" class="btn-gold">궁합 보기</button></section>';
@@ -556,7 +661,12 @@
       : (score >= 55 ? '한 사람이 말할 때 다른 사람이 들어 주면 훨씬 좋아져요.'
         : '돈과 시간에 대한 기준을 미리 맞춰 두면 다툼이 줄어요.');
 
+    var gCal = get('gunghap.cal') === 'l' && get('gunghap.lunar')
+      ? '음력 ' + get('gunghap.lunar').replace(/-/g, '.') + (get('gunghap.leap') === '1' ? ' (윤달)' : '') +
+        ' · 양력 ' + birth.replace(/-/g, '.')
+      : '양력 ' + birth.replace(/-/g, '.');
     return '<section class="panel gh"><div class="gh-head"><p class="panel-k">' + who + ' 님과 나</p>' +
+      '<p class="gh-sub">' + gCal + '</p>' +
       '<div class="ring" style="--p:' + score + '"><b>' + score + '</b><span>점</span></div>' +
       '<p class="gh-headline">' + head + '</p></div>' +
       '<p class="panel-t">' + a + '</p><p class="panel-t">' + bLine + '</p><p class="panel-t">' + c + '</p>' +
@@ -567,7 +677,22 @@
   function bindGunghap() {
     var go = document.getElementById('g-go');
     if (!go) return;
-    initDateWheels('g', get('gunghap.birth') || '', get('gunghap.hour') || '');
+    calState.g = get('gunghap.cal') === 'l' ? 'l' : 's';
+    leapState.g = calState.g === 'l' && get('gunghap.leap') === '1';
+    setCalUI('g');
+    var gShow = (calState.g === 'l' && get('gunghap.lunar')) ? get('gunghap.lunar') : (get('gunghap.birth') || '');
+    initDateWheels('g', gShow, get('gunghap.hour') || '');
+    syncLeap('g');
+    var calBtns = document.querySelectorAll('#g-cal button');
+    for (var ci = 0; ci < calBtns.length; ci++) {
+      calBtns[ci].addEventListener('click', function () { switchCal('g', this.getAttribute('data-c')); });
+    }
+    var leapBtn = document.getElementById('g-leap');
+    if (leapBtn) leapBtn.addEventListener('click', function () {
+      leapState.g = !leapState.g;
+      syncLeap('g');
+      fillDayWheel('g', parseInt(wheelVal(document.getElementById('g-day')), 10));
+    });
     var mode = document.getElementById('g-mode');
     if (mode) mode.addEventListener('click', function () { toggleDateMode('g'); });
     go.addEventListener('click', function () {
@@ -575,7 +700,12 @@
       var b = readDateAny('g');
       var h = readWheelHour('g');
       if (!b) { toast('생년월일을 확인해 주세요'); return; }
-      set('gunghap.name', n); set('gunghap.birth', b); set('gunghap.hour', h);
+      var solar = toSolarDate('g', b);
+      if (!solar) { toast('음력 날짜를 다시 확인해 주세요'); return; }
+      set('gunghap.name', n); set('gunghap.birth', solar); set('gunghap.hour', h);
+      set('gunghap.cal', calState.g);
+      set('gunghap.lunar', calState.g === 'l' ? b : '');
+      set('gunghap.leap', calState.g === 'l' && leapState.g ? '1' : '0');
       set('gunghap.result', '1');
       show('gunghap');
     });
@@ -625,9 +755,17 @@
 
   function renderSaju() {
     if (!my) return '<section class="panel"><p class="panel-t">내 사주를 등록하면 여기에 보여요.</p></section>';
+    var calLine;
+    if (P.cal === 'l' && P.lunar) {
+      calLine = '음력 ' + P.lunar.replace(/-/g, '.') + (P.leap ? ' (윤달)' : '') +
+        ' · 양력 ' + P.birth.replace(/-/g, '.');
+    } else {
+      var lu = solarToLunar(parseInt(P.birth.split('-')[0], 10), parseInt(P.birth.split('-')[1], 10), parseInt(P.birth.split('-')[2], 10));
+      calLine = '양력 ' + P.birth.replace(/-/g, '.') + (lu ? ' · 음력 ' + lu.y + '.' + pad2(lu.m) + '.' + pad2(lu.d) + (lu.leap ? ' (윤달)' : '') : '');
+    }
     var html = '<div class="hero"><p class="kicker">' + esc(P.name || '나') + '의 원국</p>' +
-      '<h1 class="script">내 사주</h1><p class="sub">' + P.birth.replace(/-/g, '.') +
-      (P.hour ? ' ' + P.hour.slice(0, 2) + '시' : ' · 시간 모름') + ' (양력)</p></div>';
+      '<h1 class="script">내 사주</h1><p class="sub">' + calLine +
+      (P.hour ? ' ' + P.hour.slice(0, 2) + '시' : ' · 시간 모름') + '</p></div>';
 
     html += '<div class="pillars">' +
       pillarCol('시', my.h ? my.h : null, my.h, true) +
@@ -895,11 +1033,32 @@
     });
   }
 
+  function monthItems(prefix, y) {
+    var out = [], m;
+    if (calState[prefix] === 'l') {
+      var l = lunarMonths(y);
+      for (var i = 0; i < l.length; i++) {
+        out.push({ v: l[i].leap ? -l[i].m : l[i].m, label: (l[i].leap ? '윤' : '') + l[i].m + '월' });
+      }
+      return out;
+    }
+    for (m = 1; m <= 12; m++) out.push({ v: m, label: m + '월' });
+    return out;
+  }
+  function wheelMonthInfo(prefix) {
+    var mv = parseInt(wheelVal(document.getElementById(prefix + '-month')), 10);
+    if (calState[prefix] === 'l') {
+      if (mv < 0) return { m: -mv, leap: true };
+      return { m: mv, leap: leapState[prefix] };
+    }
+    return { m: mv, leap: false };
+  }
   function fillDayWheel(prefix, selDay) {
     var y = parseInt(wheelVal(document.getElementById(prefix + '-year')), 10);
-    var m = parseInt(wheelVal(document.getElementById(prefix + '-month')), 10);
+    var mi = wheelMonthInfo(prefix);
     var dCol = document.getElementById(prefix + '-day');
-    var n = new Date(y, m, 0).getDate();
+    var n = new Date(y, mi.m, 0).getDate();
+    if (calState[prefix] === 'l') n = lunarMonthDays(y, mi.m, mi.leap) || 29;
     var its = [];
     for (var d = 1; d <= n; d++) its.push({ v: d, label: d + '일' });
     buildWheel(dCol, its, Math.min(selDay || 1, n));
@@ -916,11 +1075,20 @@
     var years = [];
     for (var y = cy; y >= 1930; y--) years.push({ v: y, label: y + '년' });
     buildWheel(yCol, years, b ? parseInt(b[0], 10) : 1980);
-    var months = [];
-    for (var m = 1; m <= 12; m++) months.push({ v: m, label: m + '월' });
-    buildWheel(mCol, months, b ? parseInt(b[1], 10) : 1);
+    var by = b ? parseInt(b[0], 10) : 1980;
+    var bmv = b ? parseInt(b[1], 10) : 1;
+    if (calState[prefix] === 'l' && leapState[prefix]) bmv = -Math.abs(bmv);
+    buildWheel(mCol, monthItems(prefix, by), bmv);
     fillDayWheel(prefix, b ? parseInt(b[2], 10) : 1);
-    watchWheel(yCol, function () { fillDayWheel(prefix, parseInt(wheelVal(dCol), 10)); });
+    watchWheel(yCol, function () {
+      var keep = wheelVal(mCol);
+      if (calState[prefix] === 'l') {
+        var items = monthItems(prefix, parseInt(wheelVal(yCol), 10)), found = false;
+        for (var i = 0; i < items.length; i++) if (String(items[i].v) === String(keep)) found = true;
+        buildWheel(mCol, items, found ? keep : Math.abs(parseInt(keep, 10)));
+      }
+      fillDayWheel(prefix, parseInt(wheelVal(dCol), 10));
+    });
     watchWheel(mCol, function () { fillDayWheel(prefix, parseInt(wheelVal(dCol), 10)); });
     watchWheel(dCol, null);
     if (hCol) {
@@ -954,8 +1122,79 @@
     if (y < 1930 || y > TODAY.getFullYear()) return '';
     if (m < 1 || m > 12) return '';
     var n = new Date(y, m, 0).getDate();
+    if (calState[prefix] === 'l') n = lunarMonthDays(y, m, leapState[prefix]) || 29;
     if (d < 1 || d > n) return '';
     return y + '-' + pad2(m) + '-' + pad2(d);
+  }
+
+  function setCalUI(prefix) {
+    var box = document.getElementById(prefix + '-cal');
+    if (box) {
+      var btns = box.querySelectorAll('button');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('on', btns[i].getAttribute('data-c') === calState[prefix]);
+      }
+    }
+    var lab = document.getElementById(prefix + '-date-label');
+    if (lab) lab.textContent = '생년월일 (' + (calState[prefix] === 'l' ? '음력' : '양력') + ')';
+  }
+
+  function syncLeap(prefix) {
+    var btn = document.getElementById(prefix + '-leap');
+    if (!btn) return;
+    var direct = document.getElementById(prefix + '-direct');
+    if (calState[prefix] !== 'l' || !(direct && !direct.hidden)) { btn.hidden = true; return; }
+    btn.hidden = false;
+    btn.classList.toggle('on', leapState[prefix]);
+    btn.textContent = leapState[prefix] ? '윤달 출생이에요 ✓' : '이 달이 윤달이에요';
+  }
+
+  function setDirectValues(prefix, o) {
+    document.getElementById(prefix + '-y').value = o.y;
+    document.getElementById(prefix + '-m').value = o.m;
+    document.getElementById(prefix + '-d').value = o.d;
+  }
+
+  function switchCal(prefix, cal) {
+    if (calState[prefix] === cal) return;
+    var cur = readDateAny(prefix);
+    var conv = null;
+    if (cur) {
+      var b = cur.split('-');
+      var y = parseInt(b[0], 10), m = parseInt(b[1], 10), d = parseInt(b[2], 10);
+      if (cal === 'l') conv = solarToLunar(y, m, d);
+      else conv = lunarToSolar(y, m, d, leapState[prefix]);
+    }
+    calState[prefix] = cal;
+    if (cal !== 'l') leapState[prefix] = false;
+    if (conv) leapState[prefix] = !!conv.leap;
+    setCalUI(prefix);
+    if (conv) {
+      var direct = document.getElementById(prefix + '-direct');
+      if (direct && !direct.hidden) setDirectValues(prefix, conv);
+      else rebuildDateWheels(prefix, ymdStr(conv));
+    }
+    syncLeap(prefix);
+    fillDayWheel(prefix, 1);
+  }
+
+  /* 사용자가 넣은 날짜를 양력으로 바꿔 돌려준다 */
+  function toSolarDate(prefix, dateStr) {
+    if (calState[prefix] !== 'l') return dateStr;
+    if (!dateStr) return '';
+    var b = dateStr.split('-');
+    var y = parseInt(b[0], 10), m = parseInt(b[1], 10), d = parseInt(b[2], 10);
+    var direct = document.getElementById(prefix + '-direct');
+    var leap = leapState[prefix];
+    if (direct && direct.hidden) {
+      leap = parseInt(wheelVal(document.getElementById(prefix + '-month')), 10) < 0;
+    }
+    if (leap && lunarLeapMonth(y) !== m) {
+      toast(y + '년에는 윤' + m + '월이 없어요');
+      return '';
+    }
+    var sol = lunarToSolar(y, m, d, leap);
+    return sol ? ymdStr(sol) : '';
   }
 
   function readDateAny(prefix) {
@@ -968,8 +1207,14 @@
     var yCol = document.getElementById(prefix + '-year');
     var mCol = document.getElementById(prefix + '-month');
     var b = dateStr.split('-');
-    buildWheel(yCol, yCol._items, parseInt(b[0], 10));
-    buildWheel(mCol, mCol._items, parseInt(b[1], 10));
+    var yy = parseInt(b[0], 10);
+    var mv = parseInt(b[1], 10);
+    buildWheel(yCol, yCol._items, yy);
+    if (calState[prefix] === 'l') {
+      buildWheel(mCol, monthItems(prefix, yy), leapState[prefix] ? -Math.abs(mv) : mv);
+    } else {
+      buildWheel(mCol, mCol._items, mv);
+    }
     fillDayWheel(prefix, parseInt(b[2], 10));
   }
 
@@ -980,11 +1225,14 @@
     if (!direct || !wheel) return;
     if (direct.hidden) {
       document.getElementById(prefix + '-y').value = wheelVal(document.getElementById(prefix + '-year'));
-      document.getElementById(prefix + '-m').value = wheelVal(document.getElementById(prefix + '-month'));
+      var mv = parseInt(wheelVal(document.getElementById(prefix + '-month')), 10);
+      document.getElementById(prefix + '-m').value = Math.abs(mv);
       document.getElementById(prefix + '-d').value = wheelVal(document.getElementById(prefix + '-day'));
+      if (calState[prefix] === 'l') leapState[prefix] = mv < 0;
       direct.hidden = false;
       wheel.hidden = true;
       btn.textContent = '휠로 고르기';
+      syncLeap(prefix);
     } else {
       var d = readDirectDate(prefix);
       if (!d) { toast('날짜를 확인해 주세요'); return; }
@@ -992,6 +1240,7 @@
       wheel.hidden = false;
       rebuildDateWheels(prefix, d);
       btn.textContent = '직접 입력';
+      syncLeap(prefix);
     }
   }
 
@@ -1533,7 +1782,12 @@
     var wheel = document.getElementById('s-date');
     var btn = document.getElementById('s-mode');
     if (direct && !direct.hidden) { direct.hidden = true; wheel.hidden = false; btn.textContent = '직접 입력'; }
-    initDateWheels('s', P.birth, P.hour);
+    calState.s = get('saju.cal') === 'l' ? 'l' : 's';
+    leapState.s = calState.s === 'l' && get('saju.leap') === '1';
+    setCalUI('s');
+    var showDate = (calState.s === 'l' && P.lunar) ? P.lunar : P.birth;
+    initDateWheels('s', showDate, P.hour);
+    syncLeap('s');
     document.getElementById('setup-title').textContent = edit ? '내 정보 고치기' : '앨리스 사주에 오신 걸 환영해요';
   }
 
@@ -1545,6 +1799,16 @@
         setGenderUI(this.getAttribute('data-g'));
       });
     }
+    var calBtns = document.querySelectorAll('#s-cal button');
+    for (var ci = 0; ci < calBtns.length; ci++) {
+      calBtns[ci].addEventListener('click', function () { switchCal('s', this.getAttribute('data-c')); });
+    }
+    var leapBtn = document.getElementById('s-leap');
+    if (leapBtn) leapBtn.addEventListener('click', function () {
+      leapState.s = !leapState.s;
+      syncLeap('s');
+      fillDayWheel('s', parseInt(wheelVal(document.getElementById('s-day')), 10));
+    });
     document.getElementById('s-save').addEventListener('click', function () {
       var n = document.getElementById('s-name').value.trim();
       var b = readDateAny('s');
@@ -1552,11 +1816,17 @@
       var gEl = document.querySelector('#s-gender button.on');
       var g = gEl ? gEl.getAttribute('data-g') : 'f';
       if (!b) { toast('생년월일을 확인해 주세요'); return; }
-      var yy = parseInt(b.split('-')[0], 10);
-      if (yy < 1900 || yy > 2100) { toast('1900년부터 볼 수 있어요'); return; }
-      set('saju.name', n); set('saju.birth', b); set('saju.hour', h); set('saju.gender', g);
-      P.name = n; P.birth = b; P.hour = h;
-      var bb = b.split('-');
+      var solar = toSolarDate('s', b);
+      if (!solar) { toast('음력 날짜를 다시 확인해 주세요'); return; }
+      var yy = parseInt(solar.split('-')[0], 10);
+      if (yy < 1930 || yy > 2050) { toast('1930년부터 2050년까지 볼 수 있어요'); return; }
+      set('saju.name', n); set('saju.birth', solar); set('saju.hour', h); set('saju.gender', g);
+      set('saju.cal', calState.s);
+      set('saju.lunar', calState.s === 'l' ? b : '');
+      set('saju.leap', calState.s === 'l' && leapState.s ? '1' : '0');
+      P.name = n; P.birth = solar; P.hour = h;
+      P.cal = calState.s; P.lunar = calState.s === 'l' ? b : ''; P.leap = calState.s === 'l' && leapState.s;
+      var bb = solar.split('-');
       my = pillars(parseInt(bb[0], 10), parseInt(bb[1], 10), parseInt(bb[2], 10),
         h === '' ? null : parseInt(h.split(':')[0], 10));
       document.getElementById('setup').classList.remove('show');
