@@ -763,10 +763,10 @@
       line('🖇', LINES.work[band(scores.work)], r) + '</section>';
 
     html += '<section class="luck">' +
-      '<div class="luck-i"><span class="luck-k">행운의 색</span><span class="luck-v"><i class="sw" style="background:' + color.c + '"></i>' + color.n + '</span></div>' +
-      '<div class="luck-i"><span class="luck-k">행운의 물건</span><span class="luck-v">' + item + '</span></div>' +
-      '<div class="luck-i"><span class="luck-k">행운의 숫자</span><span class="luck-v">' + num + '</span></div>' +
-      '<div class="luck-i"><span class="luck-k">좋은 시간</span><span class="luck-v">' + luckHour + '</span></div>' +
+      '<div class="luck-i"><span class="luck-ic" aria-hidden="true">🎨</span><span class="luck-k">행운의 색</span><span class="luck-v"><i class="sw" style="background:' + color.c + '"></i>' + color.n + '</span></div>' +
+      '<div class="luck-i"><span class="luck-ic" aria-hidden="true">🧸</span><span class="luck-k">행운의 물건</span><span class="luck-v">' + item + '</span></div>' +
+      '<div class="luck-i"><span class="luck-ic" aria-hidden="true">🔢</span><span class="luck-k">행운의 숫자</span><span class="luck-v">' + num + '</span></div>' +
+      '<div class="luck-i"><span class="luck-ic" aria-hidden="true">⏰</span><span class="luck-k">좋은 시간</span><span class="luck-v">' + luckHour + '</span></div>' +
       '</section>';
 
     html += renderZodiac();
@@ -1862,8 +1862,8 @@
       line('✧', LINES.money[band(scores.money * 10)], r) +
       line('✧', LINES.health[band(scores.health * 10)], r) +
       line('✧', LINES.work[band(scores.work * 10)], r) + '</section>';
-    html += '<div class="luck"><div class="luck-i"><span class="luck-k">별이 주는 색</span><span class="luck-v"><i class="sw" style="background:' + color.c + '"></i>' + color.n + '</span></div>' +
-      '<div class="luck-i"><span class="luck-k">별이 주는 숫자</span><span class="luck-v">' + num + '</span></div></div>';
+    html += '<div class="luck luck-2"><div class="luck-i"><span class="luck-ic" aria-hidden="true">🎨</span><span class="luck-k">별이 주는 색</span><span class="luck-v"><i class="sw" style="background:' + color.c + '"></i>' + color.n + '</span></div>' +
+      '<div class="luck-i"><span class="luck-ic" aria-hidden="true">🔢</span><span class="luck-k">별이 주는 숫자</span><span class="luck-v">' + num + '</span></div></div>';
 
     var mp = moonPhase();
     html += '<section class="panel"><p class="panel-k">🌙 오늘의 달</p>' +
@@ -2394,7 +2394,7 @@
       d: '목표가 생기면 판을 짜고 앞으로 밀고 나가요. 결단이 빠르고 추진력이 강해요.' }
   };
   var MBTI_ORDER = ['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'];
-  var mbtiState = { step: -1, ans: [], res: null, view: null };
+  var mbtiState = { step: -1, ans: [], res: null, view: null, all: false };
 
   function mbtiLoad() {
     try {
@@ -2415,6 +2415,27 @@
     }
     var type = (cnt.E >= cnt.I ? 'E' : 'I') + (cnt.S >= cnt.N ? 'S' : 'N') + (cnt.T >= cnt.F ? 'T' : 'F') + (cnt.J >= cnt.P ? 'J' : 'P');
     return { type: type, pct: pct };
+  }
+
+  /* MBTI 궁합 점수(재미용): 네 축이 같은지, 서로 다른지에 따라 점을 매겨 10점 만점으로.
+     같은 축은 서로 통하는 결(2.5점), 다른 축은 오히려 잘 채워 주는 결(E/I·T/F·J/P)일수록 높게, 보는 눈이 다른 S/N은 낮게. */
+  var MBTI_AX_PT = [2.2, 1.1, 2.0, 1.9];
+  function mbtiPairScore(a, b) {
+    var pt = 0, same = 0;
+    for (var i = 0; i < 4; i++) {
+      if (String(a).charAt(i) === String(b).charAt(i)) { pt += 2.5; same++; } else pt += MBTI_AX_PT[i];
+    }
+    return { score: Math.min(10, Math.round(pt * 10) / 10), same: same };
+  }
+  function mbtiCompatItem(myType, other, small) {
+    var pr = mbtiPairScore(myType, other), lv = scLvl(pr.score, 10), filled = Math.round(pr.score / 2), segs = '', k;
+    for (k = 0; k < 5; k++) segs += '<i class="' + (k < filled ? 'on' : '') + '"></i>';
+    var ot = MBTI_T[other];
+    return '<button type="button" class="mbm-item' + (small ? ' mbm-sm' : '') + '" data-type="' + other + '">' +
+      '<span class="mbm-head"><span class="mbti-chip-fig">' + mbtiFigHTML(other, '') + '</span>' +
+      '<span class="mbm-t"><b>' + other + '</b> · ' + ot.n + (pr.same === 4 ? ' · 같은 유형' : '') + '</span>' +
+      '<span class="row-n lv' + lv + '">' + pr.score.toFixed(1) + '</span></span>' +
+      '<span class="bar lv' + lv + '">' + segs + '</span></button>';
   }
 
   function mbtiFigHTML(type, alt) {
@@ -2439,6 +2460,10 @@
       '<p class="panel-t">' + t.d + '</p><div class="mbti-chips">';
     for (var i = 0; i < t.k.length; i++) out += '<span class="mbti-chip">' + t.k[i] + '</span>';
     out += '</div></section>';
+    if (mbtiState.view && res.type && res.type !== type) {
+      out += '<section class="panel"><p class="panel-k">💞 나의 유형(' + res.type + ')과의 궁합 점수</p>' + mbtiCompatItem(res.type, type, 0) +
+        '<p class="mbti-note">네 축이 얼마나 같고 서로 채워 주는지로 매긴 10점 만점 재미용 점수예요.</p></section>';
+    }
     if (!mbtiState.view && res.pct) {
       out += '<section class="panel"><p class="panel-k">📊 네 가지 축 · 10점 만점</p>';
       for (var j = 0; j < MBTI_AX.length; j++) {
@@ -2451,13 +2476,17 @@
       }
       out += '</section>';
     }
-    out += '<section class="panel"><p class="panel-k">💞 잘 맞는 유형</p><div class="mbti-chips">';
-    for (var m = 0; m < t.m.length; m++) {
-      var mt = t.m[m];
-      out += '<button type="button" class="mbti-chip mbti-chip-m" data-type="' + mt + '">' +
-        '<span class="mbti-chip-fig">' + mbtiFigHTML(mt, '') + '</span>' + mt + ' · ' + MBTI_T[mt].n + '</button>';
+    out += '<section class="panel"><p class="panel-k">💞 잘 맞는 유형 · 궁합 점수</p><div class="mbm-list">';
+    for (var m = 0; m < t.m.length; m++) out += mbtiCompatItem(type, t.m[m], 0);
+    out += '</div>';
+    out += '<button type="button" class="mbm-toggle" data-act="all">' + (mbtiState.all ? '16유형 궁합 점수 접기 ▴' : '16유형 모두 궁합 점수 보기 ▾') + '</button>';
+    if (mbtiState.all) {
+      var mlist = MBTI_ORDER.slice().sort(function (a, b) { return mbtiPairScore(type, b).score - mbtiPairScore(type, a).score; });
+      out += '<div class="mbm-all">';
+      for (var mi = 0; mi < mlist.length; mi++) out += mbtiCompatItem(type, mlist[mi], 1);
+      out += '</div>';
     }
-    out += '</div><p class="mbti-note">MBTI는 재미와 참고로 보는 성격 지도예요. 같은 유형이어도 사람마다 다르고, 유형이 사람을 정하는 건 아니에요.</p></section>';
+    out += '<p class="mbti-note">궁합 점수는 네 축(외향·내향, 현실·직관, 사고·감정, 계획·즉흥)이 얼마나 같고 서로 채워 주는지로 매긴 10점 만점 재미용 점수예요. MBTI는 재미와 참고로 보는 성격 지도이고, 같은 유형이어도 사람마다 달라요.</p></section>';
     out += '<button type="button" class="btn-gold" data-act="retest">다시 검사하기</button>';
     if (mbtiState.view) out += '<button type="button" class="btn-line" data-act="mine">내 유형 보기</button>';
     out += '<p class="foot">재미로 보는 MBTI 풀이예요</p>';
@@ -2517,11 +2546,12 @@
         paint(); return;
       }
       if (act === 'retest') {
-        mbtiState.view = null; mbtiState.res = null; mbtiState.step = 0; mbtiState.ans = [];
+        mbtiState.view = null; mbtiState.res = null; mbtiState.step = 0; mbtiState.ans = []; mbtiState.all = false;
         set('mbti.res', '');
         paint(); return;
       }
       if (act === 'mine') { mbtiState.view = null; paint(); return; }
+      if (act === 'all') { mbtiState.all = !mbtiState.all; paint(); return; }
       if (opt !== null && opt !== undefined && mbtiState.step >= 0) {
         var q = MBTI_Q[mbtiState.step];
         var letter = String(opt) === '0' ? q[1] : q[3];
@@ -2785,10 +2815,53 @@
     setTimeout(done, 2300);
   }
 
-  /* 상단 로고를 누르면 어느 탭에서든 오늘(홈) 탭으로 */
+  /* 로고 전환 효과: 인트로 스플래시와 같은 로고를 화면 가운데에 잠깐(약 1.45초) 띄웠다가 포커스 아웃으로 걷어 낸다.
+     터치로 건너뛰기, prefers-reduced-motion에서는 효과 없이 바로 전환. 빠른 연속 호출도 안전. */
+  var SPLASH_HTML = '<div class="spl-glow" aria-hidden="true"></div>' +
+    '<div class="spl-core"><div class="spl-emblem"><img src="icon-192.png" alt="앨리스 사주 로고"></div>' +
+    '<div class="spl-logo">앨리스 사주</div><div class="spl-sub">오늘의 기운</div></div>';
+  var splashReplayTimer = null;
+  function splashReplay(ms, cb) {
+    var i, olds = document.querySelectorAll('.splash-replay');
+    for (i = 0; i < olds.length; i++) if (olds[i].parentNode) olds[i].parentNode.removeChild(olds[i]);
+    if (splashReplayTimer) { clearTimeout(splashReplayTimer); splashReplayTimer = null; }
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm || !document.createElement || !document.body) { if (cb) cb(); return; }
+    var sp = document.createElement('div');
+    sp.id = 'splash';
+    sp.className = 'replay splash-replay';
+    sp.setAttribute('role', 'presentation');
+    sp.innerHTML = SPLASH_HTML;
+    document.body.appendChild(sp);
+    var finished = false;
+    function end() {
+      if (finished) return; finished = true;
+      if (splashReplayTimer) { clearTimeout(splashReplayTimer); splashReplayTimer = null; }
+      if (sp.parentNode) sp.parentNode.removeChild(sp);
+      if (cb) cb();
+    }
+    sp.addEventListener('click', end);
+    splashReplayTimer = setTimeout(end, ms || 1450);
+  }
+
+  /* 상단 로고를 누르면 어느 탭에서든: 로고 전환 효과 → 오늘(홈) 탭, 맨 위로.
+     document 수준 위임이라 탭을 다시 그려도, 로고 안 자식(img·글씨·✦)을 눌러도 잡힌다. */
+  function goHome() {
+    show('today');
+    window.scrollTo(0, 0);
+    splashReplay(1450);
+  }
   function initBrand() {
-    var bh = document.getElementById('brand-home');
-    if (bh) bh.addEventListener('click', function () { show('today'); window.scrollTo(0, 0); });
+    document.addEventListener('click', function (ev) {
+      var t = ev.target, hit = null;
+      if (t && t.closest) hit = t.closest('#brand-home');
+      while (!hit && t && t !== document) {
+        if (t.id === 'brand-home' || (t.getAttribute && t.getAttribute('id') === 'brand-home')) { hit = t; break; }
+        t = t.parentNode;
+      }
+      if (!hit) return;
+      goHome();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
