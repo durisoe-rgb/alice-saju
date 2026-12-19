@@ -1,0 +1,1531 @@
+/* 앨리스 사주 — 계산과 화면 스크립트 */
+(function () {
+  'use strict';
+
+  /* ---------- 기본 글자 ---------- */
+  var STEM = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
+  var STEM_H = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+  var BR = ['자', '축', '인', '묘', '진', '사', '오', '미', '신', '유', '술', '해'];
+  var BR_H = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+  var EL = ['목', '화', '토', '금', '수'];
+  var EL_COLOR = ['#7fc98a', '#f0796b', '#e0bd76', '#d3d9e6', '#7fb0e8'];
+  var STEM_EL = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+  var BR_EL = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
+  var ZODIAC = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+
+  var TODAY = new Date();
+
+  /* ---------- 아주 작은 난수 ---------- */
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), 1 | t);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function pick(arr, r) { return arr[Math.floor(r() * arr.length) % arr.length]; }
+
+  /* ---------- 날짜 계산 ---------- */
+  function jdn(y, m, d) {
+    var a = Math.floor((14 - m) / 12);
+    var yy = y + 4800 - a;
+    var mm = m + 12 * a - 3;
+    return d + Math.floor((153 * mm + 2) / 5) + 365 * yy +
+      Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+  }
+  function dayIndex(y, m, d) {
+    var i = (jdn(y, m, d) + 49) % 60;
+    return (i + 60) % 60;
+  }
+  /* 절기 기준(근사) 월지 */
+  function monthBranchIndex(m, d) {
+    var v = m * 100 + d;
+    if (v >= 1207 || v < 106) return 0;   // 자월
+    if (v < 204) return 1;                // 축월
+    if (v < 306) return 2;                // 인월
+    if (v < 405) return 3;                // 묘월
+    if (v < 506) return 4;                // 진월
+    if (v < 606) return 5;                // 사월
+    if (v < 707) return 6;                // 오월
+    if (v < 808) return 7;                // 미월
+    if (v < 908) return 8;                // 신월
+    if (v < 1008) return 9;               // 유월
+    if (v < 1107) return 10;              // 술월
+    return 11;                            // 해월
+  }
+
+  /* 표준시 → 진태양시(안산 기준, 경도 보정 + 균시차) */
+  function solarHour(hour, m, d) {
+    var N = Math.floor((new Date(2023, m - 1, d) - new Date(2023, 0, 0)) / 86400000);
+    var B = 2 * Math.PI * (N - 81) / 364;
+    var eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    var t = hour * 60 - 32.7 + eot;
+    return ((t % 1440) + 1440) % 1440 / 60;
+  }
+
+  function pillars(y, m, d, hour) {
+    var v = m * 100 + d;
+    if (hour !== null && hour !== '' && typeof hour === 'number') hour = solarHour(hour, m, d);
+    var sy = v < 204 ? y - 1 : y;                       // 입춘 기준
+    var ys = ((sy - 4) % 10 + 10) % 10;
+    var yb = ((sy - 4) % 12 + 12) % 12;
+
+    var mb = monthBranchIndex(m, d);
+    var order = (mb - 2 + 12) % 12;
+    var inStem = ((ys % 5) * 2 + 2) % 10;
+    var ms = (inStem + order) % 10;
+
+    var di = dayIndex(y, m, d);
+    var ds = di % 10, db = di % 12;
+
+    var hs = null, hb = null;
+    if (hour !== null && hour !== '' && typeof hour === 'number') {
+      hb = Math.floor((((hour + 1) % 24) + 24) % 24 / 2);
+      hs = ((ds % 5) * 2 + hb) % 10;
+    }
+    return {
+      y: { s: ys, b: yb }, m: { s: ms, b: mb }, d: { s: ds, b: db },
+      h: hs === null ? null : { s: hs, b: hb }, di: di
+    };
+  }
+
+  /* ---------- 오행 · 십성 ---------- */
+  function tenGod(meStem, otherEl, otherStem) {
+    var me = STEM_EL[meStem];
+    var same = (meStem % 2) === (otherStem % 2);
+    if (otherEl === me) return same ? '비견' : '겁재';
+    if (otherEl === (me + 1) % 5) return same ? '식신' : '상관';
+    if (otherEl === (me + 4) % 5) return same ? '편인' : '정인';
+    if (otherEl === (me + 2) % 5) return same ? '편재' : '정재';
+    return same ? '편관' : '정관';
+  }
+
+  /* ---------- 오늘의 기운 문장 ---------- */
+  var TONE = {
+    '비견': '오늘은 내 기운이 또렷한 날이에요. 남 눈치보다 내 판단이 맞으니, 미뤄 둔 내 일 하나를 먼저 처리하면 하루가 가벼워져요.',
+    '겁재': '오늘은 경쟁과 지출이 겹치기 쉬운 날이에요. 힘 겨루기보다 내 자리를 지키는 쪽이 이득이니 지갑은 조금만 닫아 두세요.',
+    '식신': '오늘은 편안한 흐름이에요. 맛있는 것, 좋아하는 노래, 손끝이 가는 일이 운을 열어 줘요. 무리한 계획은 내일로 미뤄도 돼요.',
+    '상관': '오늘은 말과 재주가 살아나는 날이에요. 다만 표현이 세게 나가면 손해라, 하고 싶은 말은 한 박자 눌러서 꺼내세요.',
+    '편재': '오늘은 기회가 굴러 들어오는 날이에요. 크지 않은 제안이라도 일단 받아 보세요. 결정은 저녁에 해도 늦지 않아요.',
+    '정재': '오늘은 착실함이 이기는 날이에요. 눈에 안 띄어도 하나씩 쌓인 게 결과가 돼요. 나가는 돈은 미리 적어 두면 마음이 놓여요.',
+    '편관': '오늘은 압박이 들어오는 날이에요. 안 풀리는 일은 내 실력 문제가 아니니, 할 일만 정확히 하고 나머지는 흘려보내세요.',
+    '정관': '오늘은 질서와 인정의 날이에요. 예의를 갖추면 생각보다 좋은 소식이 와요. 약속과 서류를 다시 확인하기 좋아요.',
+    '편인': '오늘은 직관이 예민한 날이에요. 이상하게 끌리는 쪽에 답이 있어요. 다만 생각이 많아질수록 잠은 줄이지 마세요.',
+    '정인': '오늘은 도움을 받는 날이에요. 혼자 붙들고 있던 일을 누군가에게 물어보세요. 배움과 상담이 운을 밀어 줘요.'
+  };
+
+  /* ---------- 점수대별 문장 ---------- */
+  var LINES = {
+    love: {
+      good: ['마음이 잘 통하는 날이에요. 먼저 인사한 쪽이 이겨요.', '따뜻한 한마디가 관계를 한 칸 앞으로 밀어요. 짧게라도 표현해 보세요.', '누군가 나를 생각하고 있어요. 연락이 오면 반갑게 받아 주세요.', '함께 있는 시간이 오래 기억에 남는 날이에요. 사진 한 장 남겨 두세요.'],
+      mid: ['평소와 다를 것 없는 하루예요. 그 무던함이 오래 가는 힘이에요.', '표현을 조금만 더하면 좋아요. 고맙다는 말 한 번이면 충분해요.', '기대를 조금 줄이면 편안해져요. 오늘은 내 마음부터 챙기세요.', '오해는 말로 풀어야 해요. 짐작만 하지 말고 물어보세요.'],
+      low: ['말이 살짝 날카로워지기 쉬워요. 답장은 한 번 읽고 보내세요.', '혼자 삭히지 말고 가볍게 털어놓으세요. 오늘은 그게 약이에요.', '서두르면 엇갈려요. 오늘은 조용히 지나가도 괜찮아요.', '상대의 사정을 한 번만 더 생각해 보면 풀려요.']
+    },
+    money: {
+      good: ['들어오는 자리가 열려 있어요. 미뤄 둔 정산이나 청구를 오늘 해 보세요.', '생각보다 나은 조건이 와요. 숫자는 꼭 두 번 확인하고 결정하세요.', '쓸 곳은 쓰되 남는 게 있는 날이에요. 작은 저축 하나 시작해 보세요.', '세일보다 필요한 걸 사는 게 이득인 날이에요.'],
+      mid: ['크게 벌지도, 크게 잃지도 않는 날이에요. 지출만 한 번 훑어보세요.', '충동구매만 피하면 괜찮아요. 장바구니에 하루 묵혀 두세요.', '작은 이득이 쌓이는 날이에요. 구독료 정리부터 해 보세요.', '돈보다 시간이 남는 쪽을 고르면 결과가 좋아요.'],
+      low: ['지갑이 헐거운 날이에요. 카드보다 현금, 계획보다 목록으로 가세요.', '빌려주고 빌리는 이야기는 오늘 피하세요. 관계가 상해요.', '결제 전에 한 번 더. 오늘은 실수 하나가 오래 남아요.', '큰 결정은 미루세요. 내일 같은 자리에서 다시 보면 달라 보여요.']
+    },
+    health: {
+      good: ['몸이 가벼운 날이에요. 조금 걷거나 스트레칭하면 기운이 오릅니다.', '잠이 잘 오는 날이에요. 일찍 눕는 것만으로 내일이 달라져요.', '물 한 잔을 자주 드세요. 오늘은 그게 제일 좋은 관리예요.', '몸이 원하는 걸 들어 보세요. 따뜻한 국물 한 그릇도 좋아요.'],
+      mid: ['컨디션은 무난해요. 오래 앉아 있었다면 한 번 일어나세요.', '눈과 어깨가 피곤할 수 있어요. 화면에서 조금만 멀어지세요.', '무리하게 운동하기보다 가볍게 움직이는 게 좋아요.', '카페인은 오후에 줄이면 밤이 편안해요.'],
+      low: ['몸이 신호를 보내는 날이에요. 아픈 데가 있으면 참지 마세요.', '잠이 부족하면 판단도 흐려져요. 오늘은 일찍 쉬는 게 이득이에요.', '찬 것보다 따뜻한 쪽으로. 속이 먼저 편해져야 해요.', '예약해 둔 검진이 있다면 오늘 미루지 마세요.']
+    },
+    work: {
+      good: ['일이 술술 풀리는 날이에요. 미뤄 둔 연락을 오전에 해 보세요.', '내 이름이 오르내리는 날이에요. 준비해 둔 게 빛을 봐요.', '손님이나 동료가 내 편이 되어 줘요. 부탁할 일이 있다면 오늘 하세요.', '집중이 잘 되는 날이에요. 어려운 일부터 손대면 됩니다.'],
+      mid: ['하던 일 마무리 짓기 좋은 날이에요. 새 일은 내일 벌여도 돼요.', '속도보다 순서가 중요한 날이에요. 목록을 적어 두고 하나씩 지우세요.', '누가 도와준다면 사양하지 마세요. 오늘은 받는 게 이득이에요.', '확인 한 번이 실수 하나를 막아요. 보내기 전에 다시 보세요.'],
+      low: ['일이 꼬이면 잠깐 멈추세요. 오늘은 밀어붙이는 게 손해예요.', '말 실수 하나가 오래 남을 수 있어요. 회의에서는 듣는 쪽으로.', '중요한 결정은 내일로. 오늘은 정리와 청소가 잘 맞아요.', '약속 시간을 꼭 확인하세요. 서두르면 하나를 빠뜨려요.']
+    }
+  };
+
+  var TIP = [
+    '오늘은 결정을 세 번 미루지 마세요. 마음은 이미 정했어요.',
+    '전화 한 통이 미뤄 둔 일 하나를 끝냅니다. 오전에 걸어 보세요.',
+    '지금 떠오른 그 사람에게 짧게 안부를 보내 보세요.',
+    '하고 싶던 일을 딱 십 분만 시작해 보세요. 내일의 내가 달라져요.',
+    '오늘 산 것 중 하나는 내일 후회할 수 있어요. 하나만 접어 두세요.',
+    '정리 한 칸이 마음 한 칸을 비워 줍니다. 서랍 하나만 열어 보세요.',
+    '누군가의 부탁을 거절해도 괜찮은 날이에요. 내 시간이 먼저예요.',
+    '물 한 잔, 스트레칭 한 번. 오늘의 운은 몸에서 시작해요.',
+    '고마웠던 사람에게 한마디 남기면 그 말이 다시 돌아옵니다.',
+    '새로 시작하기보다 잘하고 있는 걸 한 번 더 하는 날이에요.',
+    '계획표에 여백을 두세요. 그 빈칸에 좋은 일이 들어옵니다.',
+    '오늘의 작은 실수는 덮어 두세요. 내일이면 아무도 기억하지 않아요.'
+  ];
+
+  var COLORS = [
+    { n: '로즈핑크', c: '#e8909f' }, { n: '코랄', c: '#ff7f6b' }, { n: '아이보리', c: '#f3e9d2' },
+    { n: '하늘빛', c: '#9fc7e8' }, { n: '딥그린', c: '#4c7a5e' }, { n: '라벤더', c: '#b7a8d9' },
+    { n: '버건디', c: '#8c2f39' }, { n: '골드', c: '#e0b34e' }, { n: '먹색', c: '#3a3d4d' }
+  ];
+  var ITEMS = ['향 좋은 핸드크림', '작은 손거울', '따뜻한 차 한 잔', '금색 볼펜', '은은한 링 귀걸이',
+    '새 수건', '편한 운동화', '꽃 한 송이', '손수건', '좋아하는 향수'];
+  var HOURS = ['아침 7~9시', '오전 10~12시', '점심 12~2시', '오후 2~4시', '저녁 6~8시', '밤 9~11시'];
+
+  /* ---------- 타로 ---------- */
+  var TAROT = [
+    { n: '바보', k: '시작', t: '아직 아무것도 정하지 않았기에 무엇이든 될 수 있어요. 오늘은 완벽한 준비보다 가벼운 첫걸음이 답이에요.' },
+    { n: '마법사', k: '재주', t: '가진 것만으로도 충분히 해낼 수 있는 날이에요. 도구는 이미 손안에 있으니 말로만 끝내지 마세요.' },
+    { n: '여사제', k: '직관', t: '설명할 수 없지만 아는 그 느낌을 믿으세요. 오늘은 말보다 조용히 듣는 쪽이 이겨요.' },
+    { n: '황후', k: '풍요', t: '돌본 만큼 자라는 날이에요. 나를 먼저 채우면 그 기운이 주변까지 번져요.' },
+    { n: '황제', k: '질서', t: '기준을 세우면 일이 정리돼요. 오늘은 부드럽게 미루기보다 한 번 또박또박 정하세요.' },
+    { n: '교황', k: '조언', t: '혼자 판단하기 어렵다면 경험 있는 사람의 말을 들어 보세요. 오늘은 배움이 곧 이득이에요.' },
+    { n: '연인', k: '선택', t: '마음이 가는 쪽을 고르세요. 오늘의 선택은 머리보다 마음이 오래 기억해요.' },
+    { n: '전차', k: '전진', t: '멈춰 있던 일이 움직이는 날이에요. 방향만 잡으면 속도는 알아서 붙어요.' },
+    { n: '힘', k: '인내', t: '세게 밀지 않아도 이기는 날이에요. 부드러운 고집이 오늘의 무기예요.' },
+    { n: '은둔자', k: '비움', t: '잠깐 물러나 정리할 시간이에요. 오늘의 침묵은 회피가 아니라 충전이에요.' },
+    { n: '운명의 수레바퀴', k: '전환', t: '흐름이 바뀌는 자리에 서 있어요. 붙잡기보다 올라타면 편해져요.' },
+    { n: '정의', k: '균형', t: '한쪽으로 기울었던 게 제자리를 찾아요. 오늘은 공정하게, 그리고 기록해 두세요.' },
+    { n: '매달린 사람', k: '관점', t: '안 풀린다면 보는 방향을 바꿔 보세요. 잠깐 멈춘 시간이 답을 가져와요.' },
+    { n: '죽음', k: '마무리', t: '끝내야 할 것을 끝내는 날이에요. 비우면 그 자리에 새 것이 들어와요.' },
+    { n: '절제', k: '조율', t: '적당함이 오늘의 답이에요. 더도 덜도 아닌 선을 찾으세요.' },
+    { n: '악마', k: '집착', t: '끊고 싶던 습관이 오늘 유난히 달라붙어요. 알아차린 것만으로 반은 이긴 거예요.' },
+    { n: '탑', k: '균열', t: '흔들리는 건 무너지는 게 아니라 다시 지어지는 중이에요. 오늘은 안전한 곳에 서세요.' },
+    { n: '별', k: '희망', t: '작은 희망이 오늘 유난히 환해요. 그 마음을 적어 두면 길이 보여요.' },
+    { n: '달', k: '불안', t: '안개가 낀 날이에요. 확실하지 않은 걸 확실한 것처럼 말하지 마세요.' },
+    { n: '태양', k: '성취', t: '숨겨 둔 것 없이 밝은 날이에요. 웃는 얼굴이 곧 운이 돼요.' },
+    { n: '심판', k: '소환', t: '한 번 닫았던 일이 다시 불려 나와요. 이번에는 대답할 수 있는 준비가 되어 있어요.' },
+    { n: '세계', k: '완성', t: '한 바퀴가 마무리되는 날이에요. 끝맺음을 깔끔하게 하면 다음이 가벼워져요.' }
+  ];
+
+  /* ---------- 생년월일 ---------- */
+  var P = { name: '', birth: '', hour: '' };
+  var my = null;
+
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+
+  function loadProfile() {
+    P.name = get('saju.name') || '';
+    P.birth = get('saju.birth') || '';
+    P.hour = get('saju.hour') || '';
+    if (P.birth) {
+      var b = P.birth.split('-');
+      var hh = P.hour === '' ? null : parseInt(P.hour.split(':')[0], 10);
+      my = pillars(parseInt(b[0], 10), parseInt(b[1], 10), parseInt(b[2], 10), hh);
+    }
+  }
+
+  /* ---------- 오늘 ---------- */
+  function todayInfo() {
+    var y = TODAY.getFullYear(), m = TODAY.getMonth() + 1, d = TODAY.getDate();
+    return { y: y, m: m, d: d, p: pillars(y, m, d, 12) };
+  }
+
+  function branchRel(a, b) {
+    var sum = [0, 1], pairs = [[2, 11], [3, 10], [4, 9], [5, 8], [6, 7]];
+    for (var i = 0; i < pairs.length; i++) {
+      if ((a === pairs[i][0] && b === pairs[i][1]) || (a === pairs[i][1] && b === pairs[i][0])) return 8;
+    }
+    if (Math.abs(a - b) === 6) return -9;
+    var three = [[8, 0, 4], [2, 6, 10], [11, 3, 7], [5, 9, 1]];
+    for (var j = 0; j < three.length; j++) {
+      if (three[j].indexOf(a) > -1 && three[j].indexOf(b) > -1) return 5;
+    }
+    return sum ? 0 : 0;
+  }
+
+  function band(s) { return s >= 68 ? 'good' : (s >= 45 ? 'mid' : 'low'); }
+
+  function renderToday() {
+    var t = todayInfo();
+    var p = t.p;
+    var dateStr = t.m + '월 ' + t.d + '일 ' + ['일', '월', '화', '수', '목', '금', '토'][TODAY.getDay()] + '요일';
+    var iljin = STEM[p.d.s] + BR[p.d.b];
+    var tone = my ? tenGod(my.d.s, STEM_EL[p.d.s], p.d.s) : null;
+    var seed = (my ? my.di : 7) * 977 + jdn(t.y, t.m, t.d);
+    var r = rng(seed);
+    var br = my ? branchRel(my.d.b, p.d.b) : 0;
+    function score(base) {
+      var v = base + Math.floor(r() * 26) + br;
+      return Math.max(22, Math.min(96, v));
+    }
+    var scores = {
+      all: score(52 + (tone ? 4 : 0)),
+      love: score(50), money: score(50), health: score(50), work: score(50)
+    };
+    var color = pick(COLORS, r), item = pick(ITEMS, r), luckHour = pick(HOURS, r);
+    var num = 1 + Math.floor(r() * 9);
+
+    function bar(label, s) {
+      var segs = '';
+      var filled = Math.round(s / 20);
+      for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
+      return '<div class="row"><span class="row-l">' + label + '</span><span class="bar">' + segs +
+        '</span><span class="row-n">' + s + '</span></div>';
+    }
+
+    var html = '';
+    html += '<div class="hero">';
+    html += '<p class="kicker">' + dateStr + ' · ' + iljin + '일</p>';
+    html += '<h1 class="script">' + (P.name ? esc(P.name) + '님의 오늘' : '오늘의 기운') + '</h1>';
+    if (tone) html += '<p class="tag">' + tone + '의 날</p>';
+    html += '<div class="score-big"><b>' + scores.all + '</b><span>점</span></div>';
+    html += '</div>';
+
+    if (tone) {
+      html += '<section class="panel tone"><p class="panel-k">오늘의 기운</p><p class="panel-t">' + TONE[tone] + '</p></section>';
+    }
+
+    html += '<section class="panel"><p class="panel-k">운세 자세히</p>' +
+      bar('애정', scores.love) + bar('금전', scores.money) + bar('건강', scores.health) + bar('일', scores.work) + '</section>';
+
+    html += '<section class="panel"><p class="panel-k">세 가지 이야기</p>' +
+      line('💗', LINES.love[band(scores.love)], r) +
+      line('🪙', LINES.money[band(scores.money)], r) +
+      line('🌿', LINES.health[band(scores.health)], r) +
+      line('🖇', LINES.work[band(scores.work)], r) + '</section>';
+
+    html += '<section class="luck">' +
+      '<div class="luck-i"><span class="luck-k">행운의 색</span><span class="luck-v"><i class="sw" style="background:' + color.c + '"></i>' + color.n + '</span></div>' +
+      '<div class="luck-i"><span class="luck-k">행운의 물건</span><span class="luck-v">' + item + '</span></div>' +
+      '<div class="luck-i"><span class="luck-k">행운의 숫자</span><span class="luck-v">' + num + '</span></div>' +
+      '<div class="luck-i"><span class="luck-k">좋은 시간</span><span class="luck-v">' + luckHour + '</span></div>' +
+      '</section>';
+
+    html += '<section class="panel tip"><p class="panel-k">오늘의 한마디</p><p class="panel-t script-s">' + pick(TIP, r) + '</p></section>';
+    html += '<p class="foot">양력·절기 기준으로 계산한 재미용 풀이예요</p>';
+
+    return html;
+  }
+
+  function line(mark, texts, r) {
+    var t = texts[Math.floor(r() * texts.length) % texts.length];
+    return '<p class="line"><span class="mark">' + mark + '</span><span>' + t + '</span></p>';
+  }
+
+  /* ---------- 타로 ---------- */
+  var tarotState = { date: '', idx: -1 };
+
+  function renderTarot() {
+    var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
+    var saved = get(key);
+    var drawn = saved !== null && saved !== undefined;
+
+    var html = '<div class="hero"><p class="kicker">하루 한 장</p><h1 class="script">오늘의 타로</h1>' +
+      '<p class="sub">마음속으로 질문을 하나 정하고 카드를 눌러 보세요</p></div>';
+
+    if (drawn) {
+      var t = TAROT[parseInt(saved, 10)];
+      html += '<div class="tarot-wrap"><div class="tarot-card show"><div class="face back"><span class="glyph">✦</span></div>' +
+        '<div class="face front"><span class="tarot-no">' + (parseInt(saved, 10) + 1) + '</span>' +
+        '<span class="tarot-name script">' + t.n + '</span><span class="tarot-k">' + t.k + '</span></div></div></div>';
+      html += '<section class="panel"><p class="panel-k">오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
+      html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요</p>';
+    } else {
+      html += '<div class="tarot-wrap"><button id="drawBtn" class="tarot-card" aria-label="카드 뽑기">' +
+        '<div class="face back"><span class="glyph">✦</span></div>' +
+        '<div class="face front"><span class="tarot-no">?</span><span class="tarot-name script">카드</span></div></button></div>';
+      html += '<p class="foot">카드를 누르면 오늘의 카드가 열려요</p>';
+    }
+    return html;
+  }
+
+  function bindTarot() {
+    var btn = document.getElementById('drawBtn');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
+      var total = jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()) + (my ? my.di : 11);
+      var idx = total % 22;
+      set(key, String(idx));
+      btn.classList.add('show');
+      setTimeout(function () { show('tarot'); }, 700);
+    });
+  }
+
+  /* ---------- 행운의 번호 로또 ---------- */
+  var lottoState = { nums: null, bonus: null, scores: null };
+
+  function lottoWeights() {
+    if (!my) return null;
+    var cnt = [0, 0, 0, 0, 0];
+    var all = [my.y, my.m, my.d];
+    if (my.h) all.push(my.h);
+    all.forEach(function (p) { cnt[STEM_EL[p.s]]++; cnt[BR_EL[p.b]]++; });
+    var max = Math.max.apply(null, cnt);
+    return { cnt: cnt, max: max, me: STEM_EL[my.d.s] };
+  }
+
+  function lottoEl(n) { return Math.floor(((n - 1) % 10) / 2); }
+
+  function lottoScore(n, w) {
+    var el = lottoEl(n);
+    var need = (w.max - w.cnt[el]) / Math.max(1, w.max);
+    var sup = (el === w.me || el === (w.me + 4) % 5) ? 1 : 0;
+    var r = rng(n * 97 + w.me * 31 + w.cnt[el] * 7 + w.max);
+    var s = 5.2 + need * 2.2 + sup * 1.6 + (r() - 0.5) * 0.7;
+    return Math.max(2.5, Math.min(9.9, Math.round(s * 10) / 10));
+  }
+
+  function lottoPick(w) {
+    var pool = [], scores = {}, n;
+    for (n = 1; n <= 45; n++) { pool.push(n); scores[n] = lottoScore(n, w); }
+    function one() {
+      var sum = 0, i, t, acc = 0;
+      for (i = 0; i < pool.length; i++) sum += Math.pow(scores[pool[i]], 3);
+      t = Math.random() * sum;
+      for (i = 0; i < pool.length; i++) {
+        acc += Math.pow(scores[pool[i]], 3);
+        if (t <= acc) return pool.splice(i, 1)[0];
+      }
+      return pool.pop();
+    }
+    var nums = [];
+    for (var k = 0; k < 6; k++) nums.push(one());
+    nums.sort(function (a, b) { return a - b; });
+    var bonus = one();
+    return { nums: nums, bonus: bonus, scores: scores };
+  }
+
+  function lottoBallHTML(n, s, isBonus) {
+    var el = lottoEl(n);
+    return '<div class="lwrap"><span class="lball' + (isBonus ? ' bonus' : '') + '" style="--c:' + EL_COLOR[el] + '">' + n + '</span>' +
+      '<span class="lsc">' + EL[el] + ' ' + s.toFixed(1) + '</span></div>';
+  }
+
+  function renderLotto() {
+    var html = '<div class="hero"><p class="kicker">사주에 맞춘 여섯 숫자</p><h1 class="script">행운의 번호</h1>' +
+      '<p class="sub">내 사주와 잘 맞는 점수가 높은 번호가 더 자주 뽑혀요</p></div>';
+    var w = lottoWeights();
+    if (!w) {
+      return html + '<section class="panel"><p class="panel-t">내 사주를 먼저 등록하면 사주에 맞춘 번호를 뽑아 드려요.</p>' +
+        '<button type="button" class="palm-book" id="lotto-setup">내 사주 등록하기</button></section>';
+    }
+    if (!lottoState.nums) {
+      var d0 = lottoPick(w);
+      lottoState.nums = d0.nums; lottoState.bonus = d0.bonus; lottoState.scores = d0.scores;
+    }
+    var sc = lottoState.scores, sum = 0, balls = '';
+    for (var i = 0; i < lottoState.nums.length; i++) {
+      sum += sc[lottoState.nums[i]];
+      balls += lottoBallHTML(lottoState.nums[i], sc[lottoState.nums[i]], false);
+    }
+    var avg = Math.round(sum / lottoState.nums.length * 10) / 10;
+    html += '<section class="panel tone" style="text-align:center">' +
+      '<p class="panel-k">오늘 뽑은 번호</p>' +
+      '<div class="lballs">' + balls + '<span class="lplus">+</span>' +
+      lottoBallHTML(lottoState.bonus, sc[lottoState.bonus], true) + '</div>' +
+      '<p class="panel-t" style="margin-top:12px">번호 평균 사주 점수 <b style="color:var(--gold)">' + avg.toFixed(1) + ' </b>/ 10</p></section>';
+    html += '<button type="button" class="palm-book" id="lotto-draw">번호 다시 뽑기</button>';
+
+    var ranked = [];
+    for (var n = 1; n <= 45; n++) ranked.push([n, sc[n]]);
+    ranked.sort(function (a, b) { return b[1] - a[1]; });
+    var top = '';
+    for (var j = 0; j < 8; j++) {
+      var nn = ranked[j][0], el = lottoEl(nn);
+      top += '<div class="lrank-i"><span class="lball sm" style="--c:' + EL_COLOR[el] + '">' + nn + '</span>' +
+        '<span class="lrank-s">' + ranked[j][1].toFixed(1) + '</span></div>';
+    }
+    html += '<section class="panel"><p class="panel-k">내 사주와 잘 맞는 번호 TOP 8</p>' +
+      '<div class="lrank">' + top + '</div>' +
+      '<p class="panel-t" style="margin-top:12px;font-size:13px;color:var(--muted)">번호마다 사주에 필요한 기운을 보태 주는지로 점수를 매겼어요. 점수가 높을수록 더 자주 뽑혀요.</p></section>';
+    html += '<p class="foot">재미로 보는 번호예요. 로또는 행운이 함께해야 하는 거 아시죠?</p>';
+    return html;
+  }
+
+  function bindLotto() {
+    var b = document.getElementById('lotto-draw');
+    if (b) b.addEventListener('click', function () {
+      var w = lottoWeights();
+      if (!w) return;
+      var d = lottoPick(w);
+      lottoState.nums = d.nums; lottoState.bonus = d.bonus; lottoState.scores = d.scores;
+      show('lotto');
+    });
+    var s = document.getElementById('lotto-setup');
+    if (s) s.addEventListener('click', function () { openSetup(true); });
+  }
+
+  /* ---------- 궁합 ---------- */
+  function renderGunghap() {
+    var gName = get('gunghap.name') || '';
+    var gBirth = get('gunghap.birth') || '';
+    var gHour = get('gunghap.hour') || '';
+    var result = get('gunghap.result') || '';
+
+    var html = '<div class="hero"><p class="kicker">둘의 사이</p><h1 class="script">궁합 보기</h1>' +
+      '<p class="sub">상대의 생일을 넣으면 두 사람의 기운을 견줘 봐요</p></div>';
+
+    if (!my) {
+      html += '<section class="panel"><p class="panel-t">먼저 내 사주를 등록하면 궁합을 볼 수 있어요.</p></section>';
+      return html;
+    }
+
+    html += '<section class="panel form">' +
+      '<label class="fld"><span>상대 이름</span><input id="g-name" type="text" value="' + esc(gName) + '" placeholder="이름 또는 애칭"></label>' +
+      '<div class="fld"><div class="fld-h"><span class="fld-l">생년월일 (양력)</span><button type="button" class="mini-toggle" id="g-mode">직접 입력</button></div>' +
+      '<div class="wheel" id="g-date"><div class="wheel-col" id="g-year"></div><div class="wheel-col" id="g-month"></div><div class="wheel-col" id="g-day"></div>' +
+      '<div class="wheel-band"></div></div>' +
+      '<div class="direct" id="g-direct" hidden>' +
+      '<input id="g-y" type="number" inputmode="numeric" placeholder="년"><em>년</em>' +
+      '<input id="g-m" type="number" inputmode="numeric" placeholder="월"><em>월</em>' +
+      '<input id="g-d" type="number" inputmode="numeric" placeholder="일"><em>일</em>' +
+      '</div></div>' +
+      '<div class="fld"><span>태어난 시간 (모르면 그대로 두세요)</span><div class="wheel" id="g-hour-wrap">' +
+      '<div class="wheel-col" id="g-hour"></div><div class="wheel-band"></div></div></div>' +
+      '<button id="g-go" class="btn-gold">궁합 보기</button></section>';
+
+    if (result) html += '<div id="g-result">' + gunghapResult(gName, gBirth, gHour) + '</div>';
+    return html;
+  }
+
+  function gunghapResult(name, birth, hour) {
+    if (!birth) return '';
+    var b = birth.split('-');
+    var hh = hour === '' ? null : parseInt(hour.split(':')[0], 10);
+    var other = pillars(parseInt(b[0], 10), parseInt(b[1], 10), parseInt(b[2], 10), hh);
+    var r = rng(my.di * 131 + other.di * 17 + 5);
+    var e1 = STEM_EL[my.d.s], e2 = STEM_EL[other.d.s];
+    var rel = branchRel(my.d.b, other.d.b);
+    var diff = (e2 - e1 + 5) % 5;
+    var elB = diff === 0 ? 10 : (diff === 1 || diff === 4 ? 14 : (diff === 2 || diff === 3 ? 4 : 0));
+    var score = Math.max(30, Math.min(97, 52 + rel + elB + Math.floor(r() * 14)));
+    var who = name ? esc(name) : '그 사람';
+
+    var head = score >= 75 ? '손발이 잘 맞는 사이' : (score >= 55 ? '천천히 가까워지는 사이' : '서로 다른 걸 배우는 사이');
+    var a = score >= 75
+      ? '말하지 않아도 통하는 게 있어요. 같이 있으면 기운이 올라가는 편이에요.'
+      : (score >= 55 ? '처음엔 어색해도 시간이 지나면 편해지는 사이예요. 조급해하지 마세요.'
+        : '생각하는 방식이 꽤 달라요. 그 다른 점이 서로에게 배울 거리가 돼요.');
+    var bLine = rel > 0 ? '가까워질수록 서로를 채워 주는 자리가 있어요.'
+      : (rel < 0 ? '부딪히는 순간이 오면 한 박자 쉬어 가는 게 좋아요.'
+        : '무난하게 오래 가는 편이에요. 큰 파도 없이 곁을 지켜요.');
+    var c = score >= 75 ? '함께 계획을 세우면 잘 풀려요. 다음 약속을 미루지 마세요.'
+      : (score >= 55 ? '한 사람이 말할 때 다른 사람이 들어 주면 훨씬 좋아져요.'
+        : '돈과 시간에 대한 기준을 미리 맞춰 두면 다툼이 줄어요.');
+
+    return '<section class="panel gh"><div class="gh-head"><p class="panel-k">' + who + ' 님과 나</p>' +
+      '<div class="ring" style="--p:' + score + '"><b>' + score + '</b><span>점</span></div>' +
+      '<p class="gh-headline">' + head + '</p></div>' +
+      '<p class="panel-t">' + a + '</p><p class="panel-t">' + bLine + '</p><p class="panel-t">' + c + '</p>' +
+      '<div class="pillars small">' + pillarCol('나', my.d, my.h, true) + pillarCol(who, other.d, other.h, false) + '</div>' +
+      '</section>';
+  }
+
+  function bindGunghap() {
+    var go = document.getElementById('g-go');
+    if (!go) return;
+    initDateWheels('g', get('gunghap.birth') || '', get('gunghap.hour') || '');
+    var mode = document.getElementById('g-mode');
+    if (mode) mode.addEventListener('click', function () { toggleDateMode('g'); });
+    go.addEventListener('click', function () {
+      var n = document.getElementById('g-name').value.trim();
+      var b = readDateAny('g');
+      var h = readWheelHour('g');
+      if (!b) { toast('생년월일을 확인해 주세요'); return; }
+      set('gunghap.name', n); set('gunghap.birth', b); set('gunghap.hour', h);
+      set('gunghap.result', '1');
+      show('gunghap');
+    });
+  }
+
+  /* ---------- 내 사주 ---------- */
+  var GOD_SCORE = { '비견': 7.3, '겁재': 6.5, '식신': 8.1, '상관': 7.1, '편재': 7.8, '정재': 8.3, '편관': 6.7, '정관': 8.4, '편인': 7.0, '정인': 8.2 };
+
+  function sajuScores() {
+    if (!my) return null;
+    var cnt = [0, 0, 0, 0, 0];
+    var all = [my.y, my.m, my.d];
+    if (my.h) all.push(my.h);
+    all.forEach(function (p) { cnt[STEM_EL[p.s]]++; cnt[BR_EL[p.b]]++; });
+    var total = 0, i;
+    for (i = 0; i < 5; i++) total += cnt[i];
+    var avg = total / 5, dev = 0;
+    for (i = 0; i < 5; i++) dev += Math.abs(cnt[i] - avg);
+    var balance = Math.max(4, Math.min(9.6, 10 - dev * 0.45));
+
+    var me = STEM_EL[my.d.s];
+    var support = cnt[me] + cnt[(me + 4) % 5];
+    var strength = Math.max(4, Math.min(9.6, 5 + (support / total) * 4.5));
+
+    var sl = seunList() || [];
+    var cur = sl.length ? sl[0] : null;
+    for (i = 0; i < sl.length; i++) if (sl[i].y === TODAY.getFullYear()) cur = sl[i];
+    var flow = (cur && GOD_SCORE[cur.god]) ? GOD_SCORE[cur.god] : 7.5;
+
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    var items = [
+      ['일간의 힘', r1(strength)],
+      ['오행 균형', r1(balance)],
+      ['올해의 흐름', r1(flow)]
+    ];
+    var sum = 0;
+    for (i = 0; i < items.length; i++) sum += items[i][1];
+    return { items: items, total: r1(sum / items.length) };
+  }
+
+  function scoreRow10(label, s) {
+    var segs = '', filled = Math.round(s / 2);
+    for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
+    return '<div class="row"><span class="row-l">' + label + '</span><span class="bar">' + segs +
+      '</span><span class="row-n">' + s.toFixed(1) + '</span></div>';
+  }
+
+  function renderSaju() {
+    if (!my) return '<section class="panel"><p class="panel-t">내 사주를 등록하면 여기에 보여요.</p></section>';
+    var html = '<div class="hero"><p class="kicker">' + esc(P.name || '나') + '의 원국</p>' +
+      '<h1 class="script">내 사주</h1><p class="sub">' + P.birth.replace(/-/g, '.') +
+      (P.hour ? ' ' + P.hour.slice(0, 2) + '시' : ' · 시간 모름') + ' (양력)</p></div>';
+
+    html += '<div class="pillars">' +
+      pillarCol('시', my.h ? my.h : null, my.h, true) +
+      pillarCol('일', my.d, my.d, true) +
+      pillarCol('월', my.m, my.m, true) +
+      pillarCol('년', my.y, my.y, true) +
+      '</div>';
+
+    var sj = sajuScores();
+    if (sj) {
+      html += '<section class="panel" style="text-align:center;padding-bottom:22px">' +
+        '<p class="panel-k">사주 종합 점수</p>' +
+        '<div class="score-big" style="margin-top:4px"><b>' + sj.total.toFixed(1) + '</b><span>/ 10</span></div></section>';
+      var rows = '';
+      for (var si = 0; si < sj.items.length; si++) rows += scoreRow10(sj.items[si][0], sj.items[si][1]);
+      html += '<section class="panel"><p class="panel-k">사주 점수 자세히 · 10점 만점</p>' + rows + '</section>';
+    }
+
+    html += '<section class="panel"><p class="panel-k">나의 일간</p>' +
+      '<p class="day-el"><span style="color:' + EL_COLOR[STEM_EL[my.d.s]] + '">' + STEM[my.d.s] + ' ' + STEM_H[my.d.s] + '</span> ' +
+      EL[STEM_EL[my.d.s]] + ' · ' + (my.d.s % 2 === 0 ? '양' : '음') + '</p>' +
+      '<p class="panel-t">' + DAY_READ[my.d.s] + '</p></section>';
+
+    var cnt = [0, 0, 0, 0, 0];
+    var all = [my.y, my.m, my.d];
+    if (my.h) all.push(my.h);
+    all.forEach(function (p) { cnt[STEM_EL[p.s]]++; cnt[BR_EL[p.b]]++; });
+    var max = Math.max.apply(null, cnt);
+    var bars = '';
+    for (var i = 0; i < 5; i++) {
+      bars += '<div class="o-row"><span class="o-k" style="color:' + EL_COLOR[i] + '">' + EL[i] + '</span>' +
+        '<span class="o-bar"><i style="width:' + (max ? (cnt[i] / max * 100) : 0) + '%;background:' + EL_COLOR[i] + '"></i></span>' +
+        '<span class="o-n">' + cnt[i] + '</span></div>';
+    }
+    html += '<section class="panel"><p class="panel-k">오행의 기울기</p>' + bars + '</section>';
+
+    html += '<section class="panel"><p class="panel-k">한 줄로 보는 나</p><p class="panel-t">' +
+      '태어난 해는 ' + STEM[my.y.s] + BR[my.y.b] + '년, ' + ZODIAC[my.y.b] + '띠예요. ' +
+      '일간 ' + STEM[my.d.s] + '의 기운이 이 사주의 중심이고, 그 위에 월과 시의 기운이 얹혀 있어요.</p>' +
+      '<button id="edit-me" class="btn-line">내 정보 고치기</button></section>';
+
+    html += daewoonSection();
+    html += seunSection();
+
+    html += '<p class="foot">절기 시각은 하루 단위로 근사했어요. 태어난 날 절기와 겹치면 하루 차이가 날 수 있어요</p>';
+    return html;
+  }
+
+  /* ---------- 대운 · 세운 ---------- */
+  var TERM_DATES = [[1, 6], [2, 4], [3, 6], [4, 5], [5, 6], [6, 6], [7, 7], [8, 8], [9, 8], [10, 8], [11, 7], [12, 7]];
+
+  var DAEWOON_READ = {
+    '비견': '내 힘이 올라오는 십 년이에요. 동료와 내 이름으로 일을 벌리기 좋고, 혼자 판단이 굳어지지 않게만 조심하면 됩니다.',
+    '겁재': '경쟁과 지출이 잦은 십 년이에요. 속도를 내기보다 내 자리를 단단히 굳히는 쪽이 남는 장사예요.',
+    '식신': '재주와 표현이 꽃피는 십 년이에요. 만들어 내는 일, 가르치는 일에서 이름이 오릅니다.',
+    '상관': '말과 재주가 앞서는 십 년이에요. 세게 나가는 표현만 눅이면 크게 벌어요.',
+    '편재': '기회와 사람이 굴러 들어오는 십 년이에요. 크게 벌리는 데서 한 번 더 키워 보세요.',
+    '정재': '차곡차곡 쌓아 올리는 십 년이에요. 눈에 안 띄어도 결과가 남는 시기예요.',
+    '편관': '압박과 시험이 많은 십 년이에요. 버티면 단단해지고, 지치면 쉬어야 오래갑니다.',
+    '정관': '자리와 이름이 오르는 십 년이에요. 직함과 신뢰를 쌓기 좋은 시기예요.',
+    '편인': '직관과 공부가 살아나는 십 년이에요. 남다른 길을 하나 파고들기 좋아요.',
+    '정인': '도움과 배움을 받는 십 년이에요. 나를 밀어 주는 사람을 놓치지 마세요.'
+  };
+
+  var SEUN_READ = {
+    '비견': '내 힘으로 밀고 나가는 해예요. 새로 시작한 일에 내 이름을 걸어 보세요.',
+    '겁재': '지출과 경쟁이 겹치기 쉬운 해예요. 큰 지출은 적어 두고 결정하세요.',
+    '식신': '만드는 즐거움과 여유가 따르는 해예요. 잘 먹고 잘 쉬는 게 곧 운이에요.',
+    '상관': '재주와 입이 잘 풀리는 해예요. 말 한 마디에 온도가 달라지니 한 번 더 생각하세요.',
+    '편재': '기회가 사람을 타고 오는 해예요. 인연을 함부로 쓰지 마세요.',
+    '정재': '벌고 모으는 감각이 좋아지는 해예요. 작은 저축이 크게 벌어집니다.',
+    '편관': '일이 몰리고 책임이 무거워지는 해예요. 우선순위를 좁혀서 가세요.',
+    '정관': '시험, 승진, 자리 같은 인정의 해예요. 서류와 약속을 꼼꼼히 보세요.',
+    '편인': '공부와 직관이 살아나는 해예요. 혼자만의 시간이 답을 줍니다.',
+    '정인': '귀인과 스승을 만나는 해예요. 부탁할 일은 망설이지 말고 물어보세요.'
+  };
+
+  function daewoonStartAge(y, m, d, forward) {
+    var bd = new Date(y, m - 1, d);
+    var arr = [];
+    for (var yy = y - 1; yy <= y + 1; yy++) {
+      for (var i = 0; i < TERM_DATES.length; i++) {
+        arr.push(new Date(yy, TERM_DATES[i][0] - 1, TERM_DATES[i][1]));
+      }
+    }
+    arr.sort(function (a, b) { return a - b; });
+    var target = null;
+    if (forward) {
+      for (var k = 0; k < arr.length; k++) { if (arr[k] > bd) { target = arr[k]; break; } }
+    } else {
+      for (var j = arr.length - 1; j >= 0; j--) { if (arr[j] <= bd) { target = arr[j]; break; } }
+    }
+    var days = Math.abs(target - bd) / 86400000;
+    var yrs = Math.round(days / 3);
+    return yrs < 1 ? 1 : yrs;
+  }
+
+  function daewoonData() {
+    if (!my || !P.birth) return null;
+    var g = get('saju.gender') || 'm';
+    var yang = my.y.s % 2 === 0;
+    var forward = (yang && g === 'm') || (!yang && g === 'f');
+    var bb = P.birth.split('-');
+    var by = parseInt(bb[0], 10), bm = parseInt(bb[1], 10), bd = parseInt(bb[2], 10);
+    var startAge = daewoonStartAge(by, bm, bd, forward);
+    var out = [];
+    for (var k = 1; k <= 8; k++) {
+      var s = ((my.m.s + (forward ? k : -k)) % 10 + 10) % 10;
+      var br = ((my.m.b + (forward ? k : -k)) % 12 + 12) % 12;
+      var age = startAge + (k - 1) * 10;
+      out.push({ s: s, b: br, age: age, from: by + age, to: by + age + 9, god: tenGod(my.d.s, STEM_EL[s], s) });
+    }
+    return out;
+  }
+
+  function daewoonDesc(d) {
+    return '<b>' + d.age + '세부터 ' + d.from + '~' + d.to + '년, ' + STEM[d.s] + BR[d.b] + ' 대운</b> · ' + d.god +
+      '<p class="panel-t" style="margin-top:6px">' + DAEWOON_READ[d.god] + '</p>';
+  }
+
+  function daewoonSection() {
+    var list = daewoonData();
+    if (!list) return '';
+    var g = get('saju.gender') || 'm';
+    var by = parseInt(P.birth.split('-')[0], 10);
+    var nowAge = TODAY.getFullYear() - by;
+    var cur = 0;
+    for (var i = 0; i < list.length; i++) if (nowAge >= list[i].age) cur = i;
+    var cards = '';
+    for (var j = 0; j < list.length; j++) {
+      var d = list[j];
+      cards += '<button type="button" class="flow-card' + (j === cur ? ' now' : '') + '" data-i="' + j + '">' +
+        '<span class="flow-age">' + d.age + '세</span>' +
+        '<span class="flow-gz" style="color:' + EL_COLOR[STEM_EL[d.s]] + '">' + STEM[d.s] + BR[d.b] + '</span>' +
+        '<span class="flow-god">' + d.god + '</span>' +
+        '<span class="flow-year">' + d.from + '~' + d.to + '</span></button>';
+    }
+    return '<section class="panel" id="dw"><div class="panel-h"><p class="panel-k">대운의 흐름</p>' +
+      '<span class="seg-mini"><button type="button" data-g="m" class="' + (g === 'm' ? 'on' : '') + '">남</button>' +
+      '<button type="button" data-g="f" class="' + (g === 'f' ? 'on' : '') + '">여</button></span></div>' +
+      '<p class="panel-t" style="font-size:13px;color:var(--muted)">태어난 달의 기둥에서 십 년씩 흐르는 큰 운이에요. 카드를 누르면 그 시기를 풀어 줘요.</p>' +
+      '<div class="flow" id="dw-flow" style="margin-top:11px">' + cards + '</div>' +
+      '<div class="flow-desc" id="dw-desc">' + daewoonDesc(list[cur]) + '</div></section>';
+  }
+
+  function yearPillar(y) {
+    return { s: ((y - 4) % 10 + 10) % 10, b: ((y - 4) % 12 + 12) % 12 };
+  }
+
+  function seunList() {
+    if (!my) return null;
+    var cy = TODAY.getFullYear();
+    var out = [];
+    for (var y = cy - 1; y <= cy + 7; y++) {
+      var p = yearPillar(y);
+      out.push({ y: y, s: p.s, b: p.b, god: tenGod(my.d.s, STEM_EL[p.s], p.s) });
+    }
+    return out;
+  }
+
+  function seunDesc(a) {
+    return '<b>' + a.y + '년 ' + STEM[a.s] + BR[a.b] + '년</b> · ' + a.god +
+      '<p class="panel-t" style="margin-top:6px">' + SEUN_READ[a.god] + '</p>';
+  }
+
+  function seunSection() {
+    var list = seunList();
+    if (!list) return '';
+    var cy = TODAY.getFullYear();
+    var cur = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].y === cy) cur = i;
+    var cards = '';
+    for (var j = 0; j < list.length; j++) {
+      var a = list[j];
+      cards += '<button type="button" class="flow-card' + (j === cur ? ' now' : '') + '" data-i="' + j + '">' +
+        '<span class="flow-age">' + (a.y === cy ? '올해' : a.y + '년') + '</span>' +
+        '<span class="flow-gz" style="color:' + EL_COLOR[STEM_EL[a.s]] + '">' + STEM[a.s] + BR[a.b] + '</span>' +
+        '<span class="flow-god">' + a.god + '</span></button>';
+    }
+    return '<section class="panel" id="sw"><p class="panel-k">세운 · 해마다 오는 기운</p>' +
+      '<div class="flow" id="sw-flow">' + cards + '</div>' +
+      '<div class="flow-desc" id="sw-desc">' + seunDesc(list[cur]) + '</div></section>';
+  }
+
+  var DAY_READ = {
+    0: '갑목은 곧게 자라는 큰 나무예요. 앞으로 나아가는 힘이 좋고, 한번 정한 길은 쉽게 꺾이지 않아요. 다만 휘어질 줄 알아야 오래가요.',
+    1: '을목은 담장을 타고 오르는 덩굴이에요. 부드럽게 휘어지면서도 끝내 자기 자리를 찾아내는 사람이에요.',
+    2: '병화는 세상을 밝히는 해예요. 숨기지 않고 베풀어서 사람이 모여요. 기운이 빠지면 회복이 느리니 쉬는 법도 익혀야 해요.',
+    3: '정화는 촛불이에요. 작지만 그 자리를 따뜻하게 밝혀요. 섬세하고 눈치가 빨라, 남의 감정을 먼저 읽는 편이에요.',
+    4: '무토는 큰 산이에요. 무게가 있고 믿음이 가서 사람들이 기대요. 다만 혼자 다 짊어지면 느려져요.',
+    5: '기토는 밭이에요. 곡식을 기르듯 사람을 키우는 재주가 있어요. 안으로 챙기는 힘이 좋아요.',
+    6: '경금은 벼려진 칼이에요. 결단이 빠르고 일 처리가 시원시원해요. 그 속도가 사람을 놀라게 할 수 있어요.',
+    7: '신금은 보석이에요. 감각이 좋고 디테일에 강해요. 예민한 만큼 마음이 상하기도 쉬워요.',
+    8: '임수는 큰 바다예요. 품이 넓고 흐르는 대로 가는 지혜가 있어요. 다만 방향을 잡으면 남보다 빠르게 나아가요.',
+    9: '계수는 이슬비예요. 보이지 않게 스며들어 사람을 살려요. 생각이 깊고, 겉보다 속이 단단해요.'
+  };
+
+  function pillarCol(label, p, full, mine) {
+    if (!p) {
+      return '<div class="pillar"><span class="p-label">' + label + '</span><span class="p-cell empty">?</span><span class="p-cell empty">?</span></div>';
+    }
+    var s = STEM[p.s], sH = STEM_H[p.s], b = BR[p.b], bH = BR_H[p.b];
+    return '<div class="pillar"><span class="p-label">' + label + '</span>' +
+      '<span class="p-cell" style="color:' + EL_COLOR[STEM_EL[p.s]] + '"><b>' + s + '</b><i>' + sH + '</i></span>' +
+      '<span class="p-cell" style="color:' + EL_COLOR[BR_EL[p.b]] + '"><b>' + b + '</b><i>' + bH + '</i></span></div>';
+  }
+
+  /* ---------- 날짜 휠 ---------- */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function buildWheel(col, items, sel) {
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      h += '<div class="wheel-item" data-i="' + i + '">' + items[i].label + '</div>';
+    }
+    col.innerHTML = h;
+    col._items = items;
+    var idx = 0;
+    for (var k = 0; k < items.length; k++) {
+      if (String(items[k].v) === String(sel)) { idx = k; break; }
+    }
+    col.scrollTop = idx * 44;
+    markWheel(col);
+    if (window.requestAnimationFrame) {
+      requestAnimationFrame(function () { col.scrollTop = idx * 44; markWheel(col); });
+    }
+  }
+
+  function wheelIndex(col) {
+    var i = Math.round(col.scrollTop / 44);
+    if (i < 0) i = 0;
+    var max = col._items ? col._items.length - 1 : 0;
+    if (i > max) i = max;
+    return i;
+  }
+  function wheelVal(col) {
+    if (!col || !col._items) return '';
+    return col._items[wheelIndex(col)].v;
+  }
+  function markWheel(col) {
+    var idx = wheelIndex(col);
+    for (var i = 0; i < col.children.length; i++) {
+      col.children[i].classList.toggle('on', i === idx);
+    }
+  }
+
+  function watchWheel(col, after) {
+    col._after = after || null;
+    if (col._watched) return;
+    col._watched = true;
+    var timer = null;
+    col.addEventListener('scroll', function () {
+      markWheel(col);
+      if (col._after) { clearTimeout(timer); timer = setTimeout(col._after, 160); }
+    }, { passive: true });
+    col.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== col && !(t.classList && t.classList.contains('wheel-item'))) t = t.parentNode;
+      if (!t || t === col) return;
+      var i = parseInt(t.getAttribute('data-i'), 10);
+      if (isNaN(i)) return;
+      try { col.scrollTo({ top: i * 44, behavior: 'smooth' }); }
+      catch (err) { col.scrollTop = i * 44; }
+      markWheel(col);
+    });
+  }
+
+  function fillDayWheel(prefix, selDay) {
+    var y = parseInt(wheelVal(document.getElementById(prefix + '-year')), 10);
+    var m = parseInt(wheelVal(document.getElementById(prefix + '-month')), 10);
+    var dCol = document.getElementById(prefix + '-day');
+    var n = new Date(y, m, 0).getDate();
+    var its = [];
+    for (var d = 1; d <= n; d++) its.push({ v: d, label: d + '일' });
+    buildWheel(dCol, its, Math.min(selDay || 1, n));
+  }
+
+  function initDateWheels(prefix, birth, hour) {
+    var yCol = document.getElementById(prefix + '-year');
+    if (!yCol) return;
+    var mCol = document.getElementById(prefix + '-month');
+    var dCol = document.getElementById(prefix + '-day');
+    var hCol = document.getElementById(prefix + '-hour');
+    var b = birth ? String(birth).split('-') : null;
+    var cy = TODAY.getFullYear();
+    var years = [];
+    for (var y = cy; y >= 1930; y--) years.push({ v: y, label: y + '년' });
+    buildWheel(yCol, years, b ? parseInt(b[0], 10) : 1980);
+    var months = [];
+    for (var m = 1; m <= 12; m++) months.push({ v: m, label: m + '월' });
+    buildWheel(mCol, months, b ? parseInt(b[1], 10) : 1);
+    fillDayWheel(prefix, b ? parseInt(b[2], 10) : 1);
+    watchWheel(yCol, function () { fillDayWheel(prefix, parseInt(wheelVal(dCol), 10)); });
+    watchWheel(mCol, function () { fillDayWheel(prefix, parseInt(wheelVal(dCol), 10)); });
+    watchWheel(dCol, null);
+    if (hCol) {
+      var hs = [{ v: '', label: '모름' }];
+      for (var h = 0; h < 24; h++) {
+        var label = h === 0 ? '오전 12시' : (h < 12 ? '오전 ' + h + '시' : (h === 12 ? '낮 12시' : '오후 ' + (h - 12) + '시'));
+        hs.push({ v: h, label: label });
+      }
+      var hv = (hour === null || hour === undefined || hour === '') ? '' : parseInt(String(hour).split(':')[0], 10);
+      buildWheel(hCol, hs, hv);
+      watchWheel(hCol, null);
+    }
+  }
+
+  function readWheelDate(prefix) {
+    var y = wheelVal(document.getElementById(prefix + '-year'));
+    var m = wheelVal(document.getElementById(prefix + '-month'));
+    var d = wheelVal(document.getElementById(prefix + '-day'));
+    return y + '-' + pad2(parseInt(m, 10)) + '-' + pad2(parseInt(d, 10));
+  }
+  function readWheelHour(prefix) {
+    var v = wheelVal(document.getElementById(prefix + '-hour'));
+    return (v === '' || v === null || v === undefined) ? '' : pad2(parseInt(v, 10)) + ':00';
+  }
+
+  function readDirectDate(prefix) {
+    var y = parseInt(document.getElementById(prefix + '-y').value, 10);
+    var m = parseInt(document.getElementById(prefix + '-m').value, 10);
+    var d = parseInt(document.getElementById(prefix + '-d').value, 10);
+    if (!y || !m || !d) return '';
+    if (y < 1930 || y > TODAY.getFullYear()) return '';
+    if (m < 1 || m > 12) return '';
+    var n = new Date(y, m, 0).getDate();
+    if (d < 1 || d > n) return '';
+    return y + '-' + pad2(m) + '-' + pad2(d);
+  }
+
+  function readDateAny(prefix) {
+    var direct = document.getElementById(prefix + '-direct');
+    if (direct && !direct.hidden) return readDirectDate(prefix);
+    return readWheelDate(prefix);
+  }
+
+  function rebuildDateWheels(prefix, dateStr) {
+    var yCol = document.getElementById(prefix + '-year');
+    var mCol = document.getElementById(prefix + '-month');
+    var b = dateStr.split('-');
+    buildWheel(yCol, yCol._items, parseInt(b[0], 10));
+    buildWheel(mCol, mCol._items, parseInt(b[1], 10));
+    fillDayWheel(prefix, parseInt(b[2], 10));
+  }
+
+  function toggleDateMode(prefix) {
+    var direct = document.getElementById(prefix + '-direct');
+    var wheel = document.getElementById(prefix + '-date');
+    var btn = document.getElementById(prefix + '-mode');
+    if (!direct || !wheel) return;
+    if (direct.hidden) {
+      document.getElementById(prefix + '-y').value = wheelVal(document.getElementById(prefix + '-year'));
+      document.getElementById(prefix + '-m').value = wheelVal(document.getElementById(prefix + '-month'));
+      document.getElementById(prefix + '-d').value = wheelVal(document.getElementById(prefix + '-day'));
+      direct.hidden = false;
+      wheel.hidden = true;
+      btn.textContent = '휠로 고르기';
+    } else {
+      var d = readDirectDate(prefix);
+      if (!d) { toast('날짜를 확인해 주세요'); return; }
+      direct.hidden = true;
+      wheel.hidden = false;
+      rebuildDateWheels(prefix, d);
+      btn.textContent = '직접 입력';
+    }
+  }
+
+  /* ---------- 별자리 · 점성학 ---------- */
+  var SIGNS = [
+    { n: '양자리', g: '♈', el: '불', pl: '화성', t: '먼저 뛰어드는 쪽이에요. 시작하는 힘이 세고, 기다리기보다 부딪히면서 길을 찾아요.' },
+    { n: '황소자리', g: '♉', el: '흙', pl: '금성', t: '천천히 가지만 한 번 정하면 잘 움직여요. 보고, 만져 보고, 손맛을 믿는 쪽이에요.' },
+    { n: '쌍둥이자리', g: '♊', el: '공기', pl: '수성', t: '궁금한 게 많고 말이 빨라요. 사람 사이를 가볍게 오가며 연결을 만들어요.' },
+    { n: '게자리', g: '♋', el: '물', pl: '달', t: '정을 주는 쪽이에요. 겉은 단단한데 속은 여려서, 가까운 사람 곁에서 힘을 얻어요.' },
+    { n: '사자자리', g: '♌', el: '불', pl: '태양', t: '빛나고 싶은 마음이 있는 게 당연해요. 사람들 앞에서 웃기고 이끄는 편이에요.' },
+    { n: '처녀자리', g: '♍', el: '흙', pl: '수성', t: '꼼꼼하고 챙길 줄 알아요. 남들이 놓치는 디테일을 보는 눈이에요.' },
+    { n: '천칭자리', g: '♎', el: '공기', pl: '금성', t: '균형과 멋의 감각이 좋아요. 누구 곁에 있느냐에 따라 빛이 달라져요.' },
+    { n: '전갈자리', g: '♏', el: '물', pl: '명왕성', t: '한 번 마음을 주면 깊어요. 겉으로 보이는 것보다 속을 보는 쪽이에요.' },
+    { n: '사수자리', g: '♐', el: '불', pl: '목성', t: '멀리 보고 넓게 움직여요. 닫힌 문을 열어 보는 게 좋아요.' },
+    { n: '염소자리', g: '♑', el: '흙', pl: '토성', t: '목표가 분명하고 꾹 참아 내는 힘이 있어요. 오래 가는 건 이쪽이에요.' },
+    { n: '물병자리', g: '♒', el: '공기', pl: '천왕성', t: '남과 다른 각도로 세상을 봐요. 쿨하고 혼자만의 세계가 있어요.' },
+    { n: '물고기자리', g: '♓', el: '물', pl: '해왕성', t: '감수성이 깊고 부드러워요. 남의 마음을 잘 읽고, 음악과 상상에서 힘을 얻어요.' }
+  ];
+
+  function sunSignIndex(m, d) {
+    var v = m * 100 + d;
+    if (v >= 321 && v <= 419) return 0;
+    if (v >= 420 && v <= 520) return 1;
+    if (v >= 521 && v <= 620) return 2;
+    if (v >= 621 && v <= 722) return 3;
+    if (v >= 723 && v <= 822) return 4;
+    if (v >= 823 && v <= 922) return 5;
+    if (v >= 923 && v <= 1022) return 6;
+    if (v >= 1023 && v <= 1121) return 7;
+    if (v >= 1122 && v <= 1221) return 8;
+    if (v >= 1222 || v <= 119) return 9;
+    if (v <= 218) return 10;
+    return 11;
+  }
+
+  function moonPhase() {
+    var syn = 29.530588853;
+    var epoch = Date.UTC(2000, 0, 6, 18, 14);
+    var days = (TODAY.getTime() - epoch) / 86400000;
+    var age = ((days % syn) + syn) % syn;
+    var names = [
+      [1.8, '신월', '새 달이 막 빛을 만들기 시작했어요. 시작하기 좋은 때예요.'],
+      [5.5, '초승달', '가늘지만 또렷해요. 마음먹은 것을 천천히 키우기 좋아요.'],
+      [9.2, '상현달', '반이 차오른 달이에요. 한 번 더 밀어붙이기 좋은 날이에요.'],
+      [12.9, '차오르는 달', '거의 다 차요. 미뤄 둔 일을 마무리하기 좋아요.'],
+      [16.6, '보름달', '가장 밝은 달이에요. 사람을 만나고 말을 나누기 좋아요.'],
+      [20.3, '기우는 달', '조금씩 거두는 달이에요. 정리와 비우기가 잘 맞아요.'],
+      [24.0, '하현달', '반으로 줄어든 달이에요. 안을 돌보고 쉬어 가기 좋아요.'],
+      [29.53, '그믐달', '잘 정돈하고 다음 달을 기다리는 때예요.']
+    ];
+    for (var i = 0; i < names.length; i++) if (age < names[i][0]) return { n: names[i][1], t: names[i][2], pct: Math.round(age / syn * 100) };
+    return { n: '신월', t: '새 달이 막 빛을 내기 시작했어요. 시작하기 좋은 때예요.', pct: 0 };
+  }
+
+  function renderStar() {
+    var html = '<div class="hero"><p class="kicker">별이 빚은 성격</p><h1 class="script">별자리 운세</h1>' +
+      '<p class="sub">태어난 날의 태양 별자리와 오늘의 별 기운</p></div>';
+
+    var si = null;
+    if (my && P.birth) {
+      var b = P.birth.split('-');
+      si = sunSignIndex(parseInt(b[1], 10), parseInt(b[2], 10));
+      var sg = SIGNS[si];
+      html += '<section class="panel" style="text-align:center">' +
+        '<p class="sign-g">' + sg.g + '</p>' +
+        '<p class="panel-k">태양 별자리</p>' +
+        '<h2 class="script">' + sg.n + '</h2>' +
+        '<p class="tag">' + sg.el + ' · 주인 행성 ' + sg.pl + '</p>' +
+        '<p class="panel-t" style="margin-top:14px">' + sg.t + '</p></section>';
+    }
+
+    var seed = (si === null ? 3 : si * 53) * 977 + jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()) + 2026;
+    var r = rng(seed);
+    function sc(base) { return Math.round(Math.max(24, Math.min(96, base + Math.floor(r() * 26))) / 10 * 10) / 10; }
+    var scores = { love: sc(50), money: sc(50), health: sc(50), work: sc(50) };
+    scores.all = Math.round((scores.love + scores.money + scores.health + scores.work) / 4 * 10) / 10;
+    var color = pick(COLORS, r), num = 1 + Math.floor(r() * 9);
+    function bar(label, s) {
+      var segs = '', filled = Math.round(s / 2);
+      for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
+      return '<div class="row"><span class="row-l">' + label + '</span><span class="bar">' + segs +
+        '</span><span class="row-n">' + s.toFixed(1) + '</span></div>';
+    }
+    html += '<section class="panel" style="text-align:center;padding-bottom:22px">' +
+      '<p class="panel-k">오늘의 별 운세 · 종합 점수</p>' +
+      '<div class="score-big" style="margin-top:4px"><b>' + scores.all.toFixed(1) + '</b><span>/ 10</span></div></section>';
+    html += '<section class="panel"><p class="panel-k">운세 자세히 · 10점 만점</p>' +
+      bar('사랑', scores.love) + bar('금전', scores.money) + bar('건강', scores.health) + bar('일', scores.work) + '</section>';
+    html += '<section class="panel"><p class="panel-k">별이 건낸 말</p>' +
+      line('✧', LINES.love[band(scores.love * 10)], r) +
+      line('✧', LINES.money[band(scores.money * 10)], r) +
+      line('✧', LINES.health[band(scores.health * 10)], r) +
+      line('✧', LINES.work[band(scores.work * 10)], r) + '</section>';
+    html += '<div class="luck"><div class="luck-i"><span class="luck-k">별이 주는 색</span><span class="luck-v"><i class="sw" style="background:' + color.c + '"></i>' + color.n + '</span></div>' +
+      '<div class="luck-i"><span class="luck-k">별이 주는 숫자</span><span class="luck-v">' + num + '</span></div></div>';
+
+    var mp = moonPhase();
+    html += '<section class="panel"><p class="panel-k">오늘의 달</p>' +
+      '<p class="script-s">' + mp.n + '</p><p class="panel-t">' + mp.t + '</p></section>';
+    html += '<p class="foot">태양 별자리와 달의 위상으로 보는 재미용 풀이예요</p>';
+    return html;
+  }
+
+  /* ---------- 손금 ---------- */
+  var PALM = {
+    life: {
+      n: '생명선', k: '체력 · 생명력',
+      d: [
+        '길게 뻗은 생명선이에요. 크게 앓아눕기보다 꾸역꾸역 버티는 힘이 강한 쪽이에요. 쉴 때 진짜 쉬어야 오래 갑니다.',
+        '가운데가 살짝 가늘어요. 몸이 보내는 신호를 일찍 알아채는 편이 좋아요. 따뜻한 물과 이른 잠이 제일의 보약이에요.',
+        '힘차게 내려와 있어요. 기운이 넘쳐 오히려 무리하기 쉬워요. 오늘도 쉬는 틈을 일부러 챙겨 보세요.'
+      ]
+    },
+    head: {
+      n: '두뇌선', k: '생각 · 판단',
+      d: [
+        '곧게 뻗은 두뇌선이에요. 생각이 차분하고 집중하는 힘이 좋아요. 한 번 정하면 끝까지 밀어붙여요.',
+        '살짝 굽은 곡선이에요. 상상력과 감수성이 풍부해서 남들이 못 보는 걸 먼저 봐요. 떠오르는 생각은 적어 두면 답이 돼요.',
+        '짧고 단단한 편이에요. 오래 고민하기보다 곧바로 행동으로 옮기는 쪽이에요. 그 속도가 무기예요.'
+      ]
+    },
+    heart: {
+      n: '감정선', k: '마음 · 애정',
+      d: [
+        '길게 이어진 감정선이에요. 정을 깊게 주고 한 번 마음을 주면 오래 가요. 서운한 말은 마음에 담아 두지 마세요.',
+        '살짝 엷은 선이에요. 겉은 괜찮은 척해도 속에 무게를 많이 담아요. 웃는 얼굴 뒤에 피곤이 숨어 있을 수 있어요.',
+        '굵게 이어져 있어요. 사람을 좋아하고 마음이 빨라요. 다만 기대가 크면 상처도 커지니 여유를 하나쯤 쥐어 두세요.'
+      ]
+    },
+    fate: {
+      n: '운명선', k: '일 · 흐름',
+      d: [
+        '뚜렷한 운명선이에요. 스스로 길을 만드는 사람이에요. 일이 되면 남들이 먼저 알아봐요.',
+        '은은하게 붙어 있어요. 크게 모험하기보다 손에 익은 일에서 힘을 얻어요. 꾸준함이 운을 앞당겨요.',
+        '아래쪽이 살짝 옅어요. 서른을 지나며 운이 트이기 시작해요. 그때를 위해 지금 실력을 쌓아 두면 좋아요.'
+      ]
+    },
+    sun: {
+      n: '재물선', k: '돈 · 재능',
+      d: [
+        '손바닥에 금빛 선이 어려 있어요. 돈이 따로 몰리는 쪽이라 감각이 있어요. 남을 웃겨 주는 재주가 결국 돈이 돼요.',
+        '가운데에 가까워요. 큰돈과는 멀지만 쓰고 남기는 힘이 있어요. 남긴 것만큼 쌓입니다.',
+        '두 갈래로 갈라져 있어요. 한 가지보다 두 가지에 손을 대면 여유가 생겨요. 재주를 나누면 수입도 늘어요.'
+      ]
+    }
+  };
+  var PALM_ORDER = ['life', 'head', 'heart', 'fate', 'sun'];
+  var PALM_PATHS = {
+    heart: 'M66,146 Q105,128 158,140',
+    head: 'M68,160 Q108,178 156,158',
+    life: 'M74,152 Q62,182 100,216',
+    fate: 'M112,214 Q110,180 114,142',
+    sun: 'M138,186 Q136,160 140,142'
+  };
+  var PALM_SHAPE = {
+    opts: ['도톰하고 손금이 깊어요', '고만고만해요', '얇고 손금이 옅어요'],
+    d: [
+      '손바닥이 도톰하고 손금이 깊어요. 생각만 하기보다 손이 먼저 나가는 실행파예요.',
+      '손바닥이 고만고만해요. 머리와 손이 반반이라, 마음먹은 일은 차근차근 해내요.',
+      '손바닥이 얇고 선이 옅어요. 섬세하고 눈치가 빨라, 남의 마음을 먼저 알아채요.'
+    ]
+  };
+  var PALM_OPTS = {
+    life: ['길고 깊어요', '가운데가 가늘어요', '짧고 힘차요'],
+    head: ['곧게 뻗었어요', '살짝 굽었어요', '짧고 단단해요'],
+    heart: ['길게 이어졌어요', '살짝 엷어요', '굵게 이어졌어요'],
+    fate: ['뚜렷해요', '은은하게 붙었어요', '아래쪽이 옅어요'],
+    sun: ['손바닥에 어려 있어요', '가운데에 가까워요', '두 갈래로 갈라졌어요']
+  };
+  var PALM_FULL = ['shape', 'life', 'head', 'heart', 'fate', 'sun'];
+  var PALM_FULL_NAME = { shape: '손바닥', life: '생명선', head: '두뇌선', heart: '감정선', fate: '운명선', sun: '재물선' };
+  var PALM_FULL_Q = {
+    shape: '손바닥은 어떤 모양인가요?',
+    life: '엄지를 감싸는 선은요?',
+    head: '손바닥을 가로지르는 선은요?',
+    heart: '손가락 아래를 지나는 선은요?',
+    fate: '손바닥 가운데 세로선은요?',
+    sun: '손가락 쪽으로 올라가는 선은요?'
+  };
+  var PALM_CLOSE = [
+    '손금은 타고난 길이 아니라, 오늘 손이 하는 일이 쌓여 만드는 길이라고 해요. 오늘도 수고했어요.',
+    '선이 어떻든 이 손의 운은 이 손이 매일 하는 일에 달려 있어요. 오늘도 수고 많았어요.',
+    '손바닥은 늘 일하는 사람의 것이 제일 좋은 상이라고 해요. 그런 손이에요.'
+  ];
+  var palmFullState = { step: -1, ans: {} };
+  var palmState = { line: 'life', hand: 'right', res: null, photo: null };
+
+  function palmScore(key, idx, hand) {
+    var seed = (my ? my.di : 13) * 53 + key.charCodeAt(0) * 17 + idx * 23 + (hand === 'right' ? 5 : 11);
+    var r = rng(seed);
+    return Math.round((6.2 + r() * 3.2) * 10) / 10;
+  }
+
+  function palmScoreHTML(label, s, big) {
+    var segs = '', filled = Math.round(s / 2);
+    for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
+    if (big) return '<div class="score-big" style="margin-top:6px"><b>' + s.toFixed(1) + '</b><span>/ 10</span></div>';
+    return '<div class="pf-sc"><span class="bar">' + segs + '</span><span class="pf-sc-n">' + s.toFixed(1) + '</span></div>';
+  }
+
+  function palmReading() {
+    var key = 'palm.' + palmState.line;
+    var d = PALM[palmState.line];
+    var seed = (my ? my.di : 13) * 71 + palmState.line.charCodeAt(0) * 13 + (palmState.hand === 'right' ? 3 : 7);
+    var r = rng(seed);
+    var idx = Math.floor(r() * d.d.length) % d.d.length;
+    var txt = d.d[idx];
+    var sc = palmScore(palmState.line, idx, palmState.hand);
+    var handNote = palmState.hand === 'right'
+      ? '오른손은 지금의 나, 자라난 결을 봐요.'
+      : '왼손은 타고난 나, 나면서 가진 결을 봐요.';
+    return '<section class="panel" id="palm-read"><p class="panel-k">' + d.n + ' · ' + d.k + '</p>' +
+      palmScoreHTML(d.n, sc, false) +
+      '<p class="panel-t">' + txt + '</p>' +
+      '<p class="panel-t" style="color:var(--muted);font-size:13px">' + handNote + '</p></section>';
+  }
+
+  function palmFullLoad() {
+    try {
+      var v = get('palm.full');
+      var r = v ? JSON.parse(v) : null;
+      if (r && typeof r === 'object' && PALM_FULL) {
+        for (var i = 0; i < PALM_FULL.length; i++) {
+          if (typeof r[PALM_FULL[i]] !== 'number') return null;
+        }
+        return r;
+      }
+    } catch (e) { }
+    return null;
+  }
+
+  function palmFullText(key, idx) {
+    return key === 'shape' ? PALM_SHAPE.d[idx] : PALM[key].d[idx];
+  }
+
+  function palmFullHTML() {
+    if (palmFullState.step >= 0) {
+      var key = PALM_FULL[palmFullState.step];
+      var opts = key === 'shape' ? PALM_SHAPE.opts : PALM_OPTS[key];
+      var q = '<section class="panel" id="palm-full">';
+      if (palmState.photo) q += '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">';
+      q += '<p class="panel-k">종합 풀이 · ' + (palmFullState.step + 1) + ' / ' + PALM_FULL.length + '</p>' +
+        '<p class="pf-q">' + PALM_FULL_NAME[key] + ' — ' + PALM_FULL_Q[key] + '</p><div class="pf-opt">';
+      for (var i = 0; i < opts.length; i++) {
+        q += '<button type="button" data-i="' + i + '">' + opts[i] + '</button>';
+      }
+      q += '</div><button type="button" class="pf-back" data-act="back">' +
+        (palmFullState.step === 0 ? '그만두기' : '이전') + '</button></section>';
+      return q;
+    }
+    var r = palmState.res;
+    if (!r) {
+      if (palmState.photo) {
+        return '<section class="panel" id="palm-full">' +
+          '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">' +
+          '<p class="panel-k">사진을 올렸어요</p>' +
+          '<p class="panel-t">아래 <b>종합 풀이 보기</b>를 누르면 여섯 가지만 고르고 사진과 함께 풀이가 나와요.</p></section>';
+      }
+      return '';
+    }
+    var out = '<section class="panel" id="palm-full">';
+    if (palmState.photo) out += '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">';
+    var seed = 0, sum = 0;
+    var itemSc = [];
+    for (var i0 = 0; i0 < PALM_FULL.length; i0++) {
+      var k0 = PALM_FULL[i0];
+      var s0 = palmScore(k0, r[k0], r.hand);
+      itemSc.push(s0); sum += s0;
+    }
+    var total = Math.round(sum / PALM_FULL.length * 10) / 10;
+    out += '<p class="panel-k">종합 풀이 · ' + (r.hand === 'left' ? '왼손' : '오른손') + '</p>' +
+      '<p class="panel-k" style="margin-top:12px">종합 점수</p>' + palmScoreHTML('종합', total, true);
+    for (var j = 0; j < PALM_FULL.length; j++) {
+      var k = PALM_FULL[j];
+      seed += (r[k] + 1) * (j * 7 + 3);
+      out += '<div class="pf-item"><p class="pf-k">' + PALM_FULL_NAME[k] + '</p>' +
+        palmScoreHTML(k, itemSc[j], false) +
+        '<p class="panel-t">' + palmFullText(k, r[k]) + '</p></div>';
+    }
+    out += '<p class="pf-close">' + PALM_CLOSE[seed % PALM_CLOSE.length] + '</p>' +
+      '<button type="button" class="pf-back" data-act="again">다시 풀기</button></section>';
+    return out;
+  }
+
+  function palmSvg() {
+    var inner = '<g class="palm-shape">' +
+      '<rect x="62" y="44" width="24" height="86" rx="12"/>' +
+      '<rect x="90" y="30" width="24" height="100" rx="12"/>' +
+      '<rect x="118" y="40" width="24" height="90" rx="12"/>' +
+      '<rect x="146" y="62" width="22" height="70" rx="11"/>' +
+      '<rect x="52" y="112" width="120" height="104" rx="40"/>' +
+      '<rect x="22" y="128" width="24" height="66" rx="12" transform="rotate(-24 34 160)"/>' +
+      '</g>';
+    for (var i = 0; i < PALM_ORDER.length; i++) {
+      var k = PALM_ORDER[i];
+      inner += '<path class="palm-line' + (palmState.line === k ? ' sel' : '') + '" data-l="' + k + '" d="' + PALM_PATHS[k] + '"/>' +
+        '<path class="palm-hit" data-l="' + k + '" d="' + PALM_PATHS[k] + '"/>';
+    }
+    var flip = palmState.hand === 'right' ? ' transform="translate(220,0) scale(-1,1)"' : '';
+    return '<svg class="palm-svg" viewBox="0 0 220 250" role="img" aria-label="' +
+      (palmState.hand === 'left' ? '왼손' : '오른손') + ' 손금 그림">' +
+      '<g' + flip + '>' + inner + '</g></svg>';
+  }
+
+  function renderPalm() {
+    var svg = palmSvg();
+
+    var chips = '';
+    for (var j = 0; j < PALM_ORDER.length; j++) {
+      var kk = PALM_ORDER[j];
+      chips += '<button type="button" class="palm-chip' + (palmState.line === kk ? ' on' : '') + '" data-l="' + kk + '">' + PALM[kk].n + '</button>';
+    }
+
+    return '<div class="hero"><p class="kicker">손바닥 위의 길</p><h1 class="script">손금 보기</h1>' +
+      '<p class="sub">손바닥 그림의 금을 눌러 보세요</p></div>' +
+      '<div id="palm-ui"><div class="seg-mini palm-hand">' +
+      '<button type="button" data-h="left"' + (palmState.hand === 'left' ? ' class="on"' : '') + '>왼손</button>' +
+      '<button type="button" data-h="right"' + (palmState.hand === 'right' ? ' class="on"' : '') + '>오른손</button>' +
+      '</div>' +
+      '<div class="palm-wrap">' + svg + '</div>' +
+      '<div class="palm-chips">' + chips + '</div></div>' +
+      palmReading() +
+      '<div class="palm-photo-box" id="palm-photo">' +
+      '<p class="panel-k">내 손바닥 사진으로 보기</p>' +
+      '<div class="pf-opt">' +
+      '<label class="pf-opt-btn"><input type="file" id="palm-pick" accept="image/*" class="pf-file"><span>사진 고르기</span></label>' +
+      '</div>' +
+      '<p class="pf-note">폰 카메라로 찍은 사진도 여기서 골라 올릴 수 있어요</p>' +
+      '</div>' +
+      '<button type="button" class="palm-book" id="palm-book">' +
+      (palmState.res ? '종합 풀이 다시 보기' : '종합 풀이 보기') + '</button>' +
+      '<div id="palm-full-box">' + palmFullHTML() + '</div>' +
+      '<p class="foot">손금은 재미로 보는 풀이예요. 앱은 사진 속 선을 저절로 읽지 못해서, 여섯 가지만 고르면 풀이가 나와요</p>';
+  }
+
+  function bindPalm() {
+    var root = document.getElementById('palm-ui');
+    if (!root) return;
+    function pickLine(l) {
+      if (!PALM[l]) return;
+      palmState.line = l;
+      set('palm.line', l);
+      var lines = root.querySelectorAll('.palm-line');
+      for (var i = 0; i < lines.length; i++) lines[i].classList.toggle('sel', lines[i].getAttribute('data-l') === l);
+      var chips = root.querySelectorAll('.palm-chip');
+      for (var j = 0; j < chips.length; j++) chips[j].classList.toggle('on', chips[j].getAttribute('data-l') === l);
+      document.getElementById('palm-read').outerHTML = palmReading();
+    }
+    root.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var l = t.getAttribute && t.getAttribute('data-l');
+      if (l) { pickLine(l); return; }
+      var h = t.getAttribute && t.getAttribute('data-h');
+      if (h) {
+        palmState.hand = h;
+        set('palm.hand', h);
+        var btns = root.querySelectorAll('.palm-hand button');
+        for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-h') === h);
+        root.querySelector('.palm-wrap').innerHTML = palmSvg();
+        document.getElementById('palm-read').outerHTML = palmReading();
+      }
+    });
+
+    var pickIn = document.getElementById('palm-pick');
+    function onPhoto(input) {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 760;
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var sc = Math.min(1, max / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          var data = cv.toDataURL('image/jpeg', 0.72);
+          palmState.photo = data;
+          palmFullState.step = 0;
+          palmFullState.ans = {};
+          set('palm.photo', data);
+          refreshFull();
+          var b = document.getElementById('palm-full');
+          if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' });
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(f);
+      input.value = '';
+    }
+    if (pickIn) pickIn.addEventListener('change', function () { onPhoto(pickIn); });
+
+    var book = document.getElementById('palm-book');
+    var box = document.getElementById('palm-full-box');
+    if (!book || !box) return;
+    function refreshFull() {
+      box.innerHTML = palmFullHTML();
+      book.textContent = palmState.res ? '종합 풀이 다시 보기' : '종합 풀이 보기';
+    }
+    book.addEventListener('click', function () {
+      if (palmState.res && palmFullState.step < 0) {
+        var r = document.getElementById('palm-full');
+        if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      palmFullState.step = 0;
+      palmFullState.ans = {};
+      refreshFull();
+      var b = document.getElementById('palm-full');
+      if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+    });
+    box.addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== box && t.tagName !== 'BUTTON') t = t.parentNode;
+      if (!t || t === box) return;
+      var i = t.getAttribute('data-i');
+      if (i !== null && palmFullState.step >= 0) {
+        var key = PALM_FULL[palmFullState.step];
+        palmFullState.ans[key] = parseInt(i, 10);
+        palmFullState.step++;
+        if (palmFullState.step >= PALM_FULL.length) {
+          var res = { hand: palmState.hand };
+          for (var j = 0; j < PALM_FULL.length; j++) res[PALM_FULL[j]] = palmFullState.ans[PALM_FULL[j]];
+          palmState.res = res;
+          palmFullState.step = -1;
+          set('palm.full', JSON.stringify(res));
+        }
+        refreshFull();
+        return;
+      }
+      var act = t.getAttribute('data-act');
+      if (act === 'back') {
+        if (palmFullState.step <= 0) palmFullState.step = -1;
+        else palmFullState.step--;
+        refreshFull();
+      } else if (act === 'again') {
+        palmFullState.step = 0;
+        palmFullState.ans = {};
+        refreshFull();
+      }
+    });
+  }
+
+  /* ---------- 화면 ---------- */
+  var current = 'today';
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function show(tab) {
+    current = tab;
+    try { sessionStorage.setItem('saju.tab', tab); } catch (e) { }
+    var view = document.getElementById('view');
+    if (tab === 'today') view.innerHTML = renderToday();
+    else if (tab === 'tarot') { view.innerHTML = renderTarot(); bindTarot(); }
+    else if (tab === 'gunghap') { view.innerHTML = renderGunghap(); bindGunghap(); }
+    else if (tab === 'star') { view.innerHTML = renderStar(); }
+    else if (tab === 'lotto') { view.innerHTML = renderLotto(); bindLotto(); }
+    else if (tab === 'palm') {
+      palmState.line = get('palm.line') || 'life'; palmState.hand = get('palm.hand') || 'right';
+      palmState.res = palmFullLoad(); palmFullState.step = -1;
+      palmState.photo = get('palm.photo') || null;
+      view.innerHTML = renderPalm(); bindPalm();
+    }
+    else { view.innerHTML = renderSaju(); bindSaju(); }
+    var navs = document.querySelectorAll('.seg');
+    for (var i = 0; i < navs.length; i++) navs[i].classList.toggle('on', navs[i].getAttribute('data-tab') === tab);
+    window.scrollTo(0, 0);
+  }
+
+  function bindSaju() {
+    var e = document.getElementById('edit-me');
+    if (e) e.addEventListener('click', function () { openSetup(true); });
+
+    var dwFlow = document.getElementById('dw-flow');
+    if (dwFlow) {
+      var dwList = daewoonData();
+      dwFlow.addEventListener('click', function (ev) {
+        var t = ev.target;
+        while (t && t !== dwFlow && !(t.classList && t.classList.contains('flow-card'))) t = t.parentNode;
+        if (!t || t === dwFlow) return;
+        var i = parseInt(t.getAttribute('data-i'), 10);
+        if (isNaN(i) || !dwList || !dwList[i]) return;
+        var cards = dwFlow.children;
+        for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('now', k === i);
+        document.getElementById('dw-desc').innerHTML = daewoonDesc(dwList[i]);
+      });
+      var gBtns = document.querySelectorAll('#dw .seg-mini button');
+      for (var gi = 0; gi < gBtns.length; gi++) {
+        gBtns[gi].addEventListener('click', function () {
+          set('saju.gender', this.getAttribute('data-g'));
+          show('saju');
+          var dw = document.getElementById('dw');
+          if (dw && dw.scrollIntoView) dw.scrollIntoView({ block: 'center' });
+        });
+      }
+    }
+
+    var swFlow = document.getElementById('sw-flow');
+    if (swFlow) {
+      var swList = seunList();
+      swFlow.addEventListener('click', function (ev) {
+        var t = ev.target;
+        while (t && t !== swFlow && !(t.classList && t.classList.contains('flow-card'))) t = t.parentNode;
+        if (!t || t === swFlow) return;
+        var i = parseInt(t.getAttribute('data-i'), 10);
+        if (isNaN(i) || !swList || !swList[i]) return;
+        var cards = swFlow.children;
+        for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('now', k === i);
+        document.getElementById('sw-desc').innerHTML = seunDesc(swList[i]);
+      });
+    }
+  }
+
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  function setGenderUI(g) {
+    var btns = document.querySelectorAll('#s-gender button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-g') === g);
+    }
+  }
+
+  function openSetup(edit) {
+    document.getElementById('setup').classList.add('show');
+    document.getElementById('s-name').value = P.name;
+    setGenderUI(get('saju.gender') || 'f');
+    var direct = document.getElementById('s-direct');
+    var wheel = document.getElementById('s-date');
+    var btn = document.getElementById('s-mode');
+    if (direct && !direct.hidden) { direct.hidden = true; wheel.hidden = false; btn.textContent = '직접 입력'; }
+    initDateWheels('s', P.birth, P.hour);
+    document.getElementById('setup-title').textContent = edit ? '내 정보 고치기' : '내 사주 등록';
+  }
+
+  function bindSetup() {
+    document.getElementById('s-mode').addEventListener('click', function () { toggleDateMode('s'); });
+    var gBtns = document.querySelectorAll('#s-gender button');
+    for (var gi = 0; gi < gBtns.length; gi++) {
+      gBtns[gi].addEventListener('click', function () {
+        setGenderUI(this.getAttribute('data-g'));
+      });
+    }
+    document.getElementById('s-save').addEventListener('click', function () {
+      var n = document.getElementById('s-name').value.trim();
+      var b = readDateAny('s');
+      var h = readWheelHour('s');
+      var gEl = document.querySelector('#s-gender button.on');
+      var g = gEl ? gEl.getAttribute('data-g') : 'f';
+      if (!b) { toast('생년월일을 확인해 주세요'); return; }
+      var yy = parseInt(b.split('-')[0], 10);
+      if (yy < 1900 || yy > 2100) { toast('1900년부터 볼 수 있어요'); return; }
+      set('saju.name', n); set('saju.birth', b); set('saju.hour', h); set('saju.gender', g);
+      P.name = n; P.birth = b; P.hour = h;
+      var bb = b.split('-');
+      my = pillars(parseInt(bb[0], 10), parseInt(bb[1], 10), parseInt(bb[2], 10),
+        h === '' ? null : parseInt(h.split(':')[0], 10));
+      document.getElementById('setup').classList.remove('show');
+      show('today');
+      toast('사주를 등록했어요');
+    });
+    document.getElementById('s-skip').addEventListener('click', function () {
+      document.getElementById('setup').classList.remove('show');
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadProfile();
+    bindSetup();
+    var navs = document.querySelectorAll('.seg');
+    for (var i = 0; i < navs.length; i++) {
+      navs[i].addEventListener('click', function () {
+        var t = this.getAttribute('data-tab');
+        if (!my && (t === 'gunghap' || t === 'saju' || t === 'star' || t === 'palm')) { openSetup(false); return; }
+        show(t);
+      });
+    }
+    var startTab = 'today';
+    try { startTab = sessionStorage.getItem('saju.tab') || 'today'; } catch (e) { }
+    if (!my && (startTab === 'gunghap' || startTab === 'saju' || startTab === 'star' || startTab === 'palm')) startTab = 'today';
+    show(startTab);
+    if (!my) openSetup(false);
+  });
+})();
