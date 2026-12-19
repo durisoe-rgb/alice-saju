@@ -1550,6 +1550,131 @@
     { n: '물고기자리', g: '♓', el: '물', pl: '해왕성', t: '감수성이 깊고 부드러워요. 남의 마음을 잘 읽고, 음악과 상상에서 힘을 얻어요.' }
   ];
 
+  /* ---------- 별자리 그림: 별 좌표 [x, y, 밝기 0~1] · 잇는 선 [별a, 별b] (360×300 상자) ---------- */
+  var STAR_ART = [
+    /* 0 양자리 — 나선 뿔 */
+    { st: [[234, 88, 1.00], [200, 112, 0.72], [182, 138, 0.58], [160, 104, 0.64], [138, 82, 0.42], [118, 62, 0.36], [198, 168, 0.34], [170, 186, 0.30]],
+      ln: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6], [6, 7]] },
+    /* 1 황소자리 — V 뿔 + 히아데스 + 플레이아데스 */
+    { st: [[182, 142, 0.62], [200, 124, 0.50], [214, 106, 0.56], [224, 168, 1.00], [164, 152, 0.34], [206, 152, 0.30], [270, 68, 0.86], [292, 116, 0.50], [84, 202, 0.36], [96, 186, 0.30], [110, 200, 0.28]],
+      ln: [[0, 1], [1, 2], [0, 3], [4, 0], [0, 5], [2, 6], [3, 7]] },
+    /* 2 쌍둥이자리 — 두 줄기 인물 */
+    { st: [[186, 56, 0.90], [242, 74, 1.00], [174, 104, 0.54], [162, 142, 0.46], [132, 162, 0.60], [176, 190, 0.46], [238, 116, 0.42], [228, 164, 0.66], [264, 194, 0.54], [212, 236, 0.86], [286, 130, 0.36], [148, 238, 0.34]],
+      ln: [[0, 2], [2, 3], [3, 4], [3, 5], [5, 11], [1, 6], [6, 7], [7, 10], [7, 9], [7, 8]] },
+    /* 3 게자리 — 역Y */
+    { st: [[178, 148, 0.66], [130, 96, 0.52], [226, 112, 0.44], [270, 92, 0.34], [116, 214, 0.84], [258, 200, 0.72]],
+      ln: [[0, 2], [2, 3], [0, 4], [0, 5], [1, 4]] },
+    /* 4 사자자리 — 낫 + 몸통 삼각 */
+    { st: [[206, 208, 1.00], [182, 186, 0.50], [168, 150, 0.82], [160, 114, 0.52], [144, 86, 0.44], [120, 60, 0.62], [238, 102, 0.60], [240, 158, 0.46], [298, 136, 0.86]],
+      ln: [[5, 4], [4, 3], [3, 2], [2, 1], [1, 0], [2, 6], [6, 8], [6, 7], [7, 8]] },
+    /* 5 처녀자리 — Y자 */
+    { st: [[246, 234, 1.00], [214, 192, 0.50], [170, 160, 0.78], [140, 122, 0.50], [116, 82, 0.62], [86, 128, 0.66], [128, 158, 0.40], [118, 200, 0.44]],
+      ln: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 6], [6, 5], [2, 7]] },
+    /* 6 천칭자리 — 저울 (접시 두 개는 곡선 장식) */
+    { st: [[120, 100, 0.86], [236, 70, 0.90], [268, 152, 0.52], [192, 172, 0.48], [116, 190, 0.46], [178, 90, 0.34]],
+      ln: [[0, 5], [5, 1], [0, 4], [1, 2], [4, 3], [3, 2]],
+      deco: ['M100 200 Q116 218 132 200', 'M252 162 Q268 180 284 162'] },
+    /* 7 전갈자리 — 갈고리 꼬리 */
+    { st: [[146, 50, 0.64], [116, 78, 0.50], [178, 62, 0.72], [192, 90, 0.60], [196, 116, 1.00], [180, 146, 0.44], [172, 176, 0.54], [180, 206, 0.44], [204, 228, 0.42], [236, 234, 0.38], [258, 216, 0.42], [270, 190, 0.40], [278, 162, 0.44], [292, 126, 0.90], [302, 152, 0.50]],
+      ln: [[1, 0], [0, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14]] },
+    /* 8 사수자리 — 주전자 */
+    { st: [[198, 62, 0.86], [156, 98, 0.72], [158, 166, 0.92], [242, 192, 0.72], [254, 110, 0.84], [298, 166, 0.82], [284, 114, 0.42], [90, 88, 0.42], [86, 136, 0.50], [100, 180, 0.44]],
+      ln: [[1, 0], [0, 4], [1, 2], [2, 3], [4, 3], [4, 6], [6, 5], [5, 3], [1, 7], [7, 8], [8, 9], [9, 2]] },
+    /* 9 염소자리 — 역삼각 쐐기 */
+    { st: [[104, 66, 0.72], [140, 58, 0.80], [176, 100, 0.42], [206, 150, 0.46], [200, 214, 0.52], [270, 148, 0.90], [296, 106, 0.60], [232, 108, 0.42], [148, 196, 0.50]],
+      ln: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 2], [4, 8]] },
+    /* 10 물병자리 — 물병 + 물결 */
+    { st: [[98, 58, 0.50], [140, 50, 0.52], [124, 92, 0.60], [158, 84, 0.56], [186, 112, 0.66], [206, 144, 0.80], [246, 116, 0.42], [268, 152, 0.50], [296, 122, 0.44], [284, 188, 0.54], [242, 200, 0.42], [204, 224, 0.40], [168, 198, 0.40]],
+      ln: [[0, 1], [1, 3], [3, 2], [2, 0], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12]] },
+    /* 11 물고기자리 — V 두 갈래 + 두 고리 */
+    { st: [[186, 148, 0.80], [208, 124, 0.42], [224, 100, 0.50], [230, 83, 0.44], [246, 91, 0.46], [262, 83, 0.42], [262, 61, 0.40], [246, 53, 0.42], [230, 61, 0.40], [164, 172, 0.42], [142, 196, 0.50], [114, 219, 0.44], [130, 227, 0.42], [130, 247, 0.40], [114, 257, 0.42], [98, 247, 0.40], [98, 227, 0.42]],
+      ln: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 3], [0, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 16], [16, 11]] }
+  ];
+  /* 별자리마다 별구름 두 겹의 빛깔 (양자리~물고기자리 순) */
+  var STAR_HUE = [
+    ['#ff8a6b', '#9e8cff'], ['#ffb35c', '#a78bff'], ['#6fd3ff', '#a58cff'], ['#4fa8ff', '#b8c8ff'],
+    ['#ffb347', '#d96cff'], ['#67d6a0', '#e3d08a'], ['#ff8fc7', '#b49cff'], ['#ff5470', '#9a6cff'],
+    ['#8a6cff', '#ffb35c'], ['#6e9bd8', '#e3c88b'], ['#5cc8ff', '#9a7cff'], ['#b07cff', '#ff8fc7']
+  ];
+  /* 별똥별이 가로지르는 자리 (양자리~물고기자리 순) [x1,y1,x2,y2] */
+  var STAR_SHOOT = [
+    [34, 214, 122, 250], [252, 252, 338, 220], [30, 44, 104, 24], [30, 54, 100, 30], [256, 246, 334, 212], [250, 44, 330, 68],
+    [30, 246, 104, 266], [34, 208, 112, 244], [60, 246, 140, 268], [268, 42, 338, 58], [292, 246, 340, 214], [296, 226, 340, 196]
+  ];
+
+  /* 별자리 그림 한 장: 별구름 바탕 · 별을 이은 금빛 선 · 빛무리와 반짝임 · 회전하는 별자리 고리 · 별똥별 */
+  function starArt(si) {
+    var sg = SIGNS[si], a = STAR_ART[si], hue = STAR_HUE[si];
+    var id = 'sg' + si, st = a.st, ln = a.ln, i, j;
+    var rand = rng(9173 + si * 613);
+    var d = '';
+    for (i = 0; i < ln.length; i++) d += 'M' + st[ln[i][0]][0] + ' ' + st[ln[i][0]][1] + 'L' + st[ln[i][1]][0] + ' ' + st[ln[i][1]][1];
+    var s = '<div class="sg-art"><svg class="sg-svg" viewBox="0 0 360 300" role="img" aria-label="' + sg.n + ' 별자리 그림">';
+    s += '<defs>' +
+      '<radialGradient id="' + id + '-bg" cx="50%" cy="46%" r="72%"><stop offset="0%" stop-color="#352a7d"/><stop offset="34%" stop-color="#1b2257"/><stop offset="68%" stop-color="#0c1233"/><stop offset="100%" stop-color="#060a1a"/></radialGradient>' +
+      '<radialGradient id="' + id + '-n1" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="' + hue[0] + '" stop-opacity=".42"/><stop offset="46%" stop-color="' + hue[0] + '" stop-opacity=".16"/><stop offset="100%" stop-color="' + hue[0] + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + id + '-n2" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="' + hue[1] + '" stop-opacity=".38"/><stop offset="50%" stop-color="' + hue[1] + '" stop-opacity=".13"/><stop offset="100%" stop-color="' + hue[1] + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + id + '-n3" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe7ad" stop-opacity=".18"/><stop offset="55%" stop-color="#bca6ff" stop-opacity=".08"/><stop offset="100%" stop-color="#bca6ff" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + id + '-h" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff9ea"/><stop offset="20%" stop-color="#ffeab4" stop-opacity=".9"/><stop offset="48%" stop-color="#f5cd85" stop-opacity=".34"/><stop offset="100%" stop-color="#e3c88b" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + '-ln" gradientUnits="userSpaceOnUse" x1="40" y1="40" x2="320" y2="270"><stop offset="0%" stop-color="#fff3d0" stop-opacity=".95"/><stop offset="50%" stop-color="#f2d08a" stop-opacity=".72"/><stop offset="100%" stop-color="#d4a960" stop-opacity=".92"/></linearGradient>' +
+      '<radialGradient id="' + id + '-vg" cx="50%" cy="50%" r="72%"><stop offset="60%" stop-color="#04071a" stop-opacity="0"/><stop offset="100%" stop-color="#04071a" stop-opacity=".7"/></radialGradient>' +
+      '</defs>';
+    s += '<rect width="360" height="300" rx="18" fill="url(#' + id + '-bg)"/>';
+    /* 별구름 */
+    s += '<ellipse class="sg-neb" cx="102" cy="84" rx="152" ry="116" fill="url(#' + id + '-n1)"/>' +
+      '<ellipse class="sg-neb" cx="274" cy="222" rx="144" ry="112" fill="url(#' + id + '-n2)" style="animation-delay:-3.5s"/>' +
+      '<ellipse class="sg-neb" cx="180" cy="150" rx="152" ry="120" fill="url(#' + id + '-n3)" style="animation-delay:-6.5s"/>';
+    /* 멀리 흩뿌린 작은 배경별 + 반짝 십자별 */
+    var cols = ['#dfe8ff', '#fff1cc', '#cfe0ff', '#ffe9b8', '#ffffff'], bs = '';
+    for (i = 0; i < 26; i++) {
+      var bx = Math.round(16 + rand() * 328), by = Math.round(14 + rand() * 272);
+      var r1 = rand(), r2 = rand(), r3 = rand();
+      if (bx < 56 && by < 54) continue;
+      var near = false;
+      for (j = 0; j < st.length; j++) if (Math.abs(bx - st[j][0]) < 22 && Math.abs(by - st[j][1]) < 22) { near = true; break; }
+      if (near) continue;
+      bs += '<circle class="sg-bs" cx="' + bx + '" cy="' + by + '" r="' + (0.55 + r1 * 0.95).toFixed(2) + '" fill="' + cols[i % cols.length] +
+        '" style="animation-delay:-' + (r2 * 5).toFixed(2) + 's;animation-duration:' + (3.2 + r3 * 3.6).toFixed(2) + 's"/>';
+    }
+    for (i = 0; i < 3; i++) {
+      var sx = Math.round(36 + rand() * 288), sy = Math.round(34 + rand() * 230), fl = 4 + Math.round(rand() * 2), fw = 1.1;
+      bs += '<path class="sg-bsp" d="M' + sx + ' ' + (sy - fl) + 'L' + (sx + fw) + ' ' + (sy - fw) + 'L' + (sx + fl) + ' ' + sy + 'L' + (sx + fw) + ' ' + (sy + fw) + 'L' + sx + ' ' + (sy + fl) + 'L' + (sx - fw) + ' ' + (sy + fw) + 'L' + (sx - fl) + ' ' + sy + 'L' + (sx - fw) + ' ' + (sy - fw) + 'Z" fill="#fff3d6" style="animation-delay:-' + (rand() * 4).toFixed(2) + 's"/>';
+    }
+    s += bs;
+    s += '<rect width="360" height="300" rx="18" fill="url(#' + id + '-vg)"/>';
+    /* 천천히 도는 별자리 고리 (바깥 고리 + 눈금, 안쪽 점선 고리) */
+    var wheel = '<circle cx="0" cy="0" r="132" class="sg-rc"/><circle cx="0" cy="0" r="121" class="sg-rc sg-rc-d"/>';
+    for (i = 0; i < 12; i++) {
+      var ang = i * Math.PI / 6;
+      wheel += '<circle cx="' + (Math.cos(ang) * 132).toFixed(1) + '" cy="' + (Math.sin(ang) * 132).toFixed(1) + '" r="' + (i % 3 === 0 ? 2.4 : 1.3) + '" class="sg-tick"/>';
+    }
+    s += '<g transform="translate(180 150)"><g class="sg-wheel">' + wheel + '</g>' +
+      '<g class="sg-wheel sg-wheel-b"><circle cx="0" cy="0" r="109" class="sg-rc sg-rc-f"/></g></g>';
+    s += '<rect x="7" y="7" width="346" height="286" rx="13" class="sg-frame"/>';
+    s += '<text class="sg-glyph" x="21" y="41">' + sg.g + '</text>';
+    /* 별자리 선 (그려지는 모션) + 선 위를 흐르는 빛 */
+    s += '<path class="sg-ln" pathLength="100" d="' + d + '" stroke="url(#' + id + '-ln)"/>';
+    if (a.deco) for (i = 0; i < a.deco.length; i++) s += '<path class="sg-ldeco" d="' + a.deco[i] + '"/>';
+    s += '<path class="sg-flow" pathLength="100" d="' + d + '"/>';
+    /* 별: 빛무리 + 밝은 심지 + (큰 별은) 십자 광채, 별마다 다른 박자로 반짝임 */
+    for (i = 0; i < st.length; i++) {
+      var x = st[i][0], y = st[i][1], m = st[i][2];
+      var hr = (8 + 18 * m).toFixed(1), cr = (1.5 + 2.5 * m).toFixed(1);
+      var dl = (-(rand() * 4)).toFixed(2), du = (2.8 + (1 - m) * 2.8).toFixed(2);
+      s += '<g class="sg-st" transform="translate(' + x + ' ' + y + ')" style="animation-delay:' + dl + 's;animation-duration:' + du + 's">' +
+        '<circle class="sg-h" r="' + hr + '" fill="url(#' + id + '-h)"/><circle class="sg-c" r="' + cr + '"/>';
+      if (m >= 0.78) {
+        var L = Math.round(13 + 9 * m);
+        s += '<path class="sg-fl" d="M0 -' + L + 'L1.8 -1.8L' + L + ' 0L1.8 1.8L0 ' + L + 'L-1.8 1.8L-' + L + ' 0L-1.8 -1.8Z" fill="#fff2c8" style="animation-delay:' + dl + 's"/>';
+      }
+      s += '</g>';
+    }
+    var sh = STAR_SHOOT[si];
+    s += '<line class="sg-shoot" x1="' + sh[0] + '" y1="' + sh[1] + '" x2="' + sh[2] + '" y2="' + sh[3] + '" pathLength="100" style="animation-delay:' + (2.4 + (si % 4)) + 's"/>';
+    s += '</svg></div>';
+    return s;
+  }
+
   function sunSignIndex(m, d) {
     var v = m * 100 + d;
     if (v >= 321 && v <= 419) return 0;
@@ -1595,9 +1720,9 @@
       si = sunSignIndex(parseInt(b[1], 10), parseInt(b[2], 10));
       var sg = SIGNS[si];
       html += '<section class="panel" style="text-align:center">' +
-        '<p class="sign-g">' + sg.g + '</p>' +
+        starArt(si) +
         '<p class="panel-k">✨ 태양 별자리</p>' +
-        '<h2 class="script">' + sg.n + '</h2>' +
+        '<div class="sg-title"><i class="sg-spk">✦</i><h2 class="script sg-name">' + sg.n + '</h2><i class="sg-spk sg-spk2">✦</i></div>' +
         '<p class="tag">' + sg.el + ' · 주인 행성 ' + sg.pl + '</p>' +
         '<p class="panel-t" style="margin-top:14px">' + sg.t + '</p></section>';
     }
