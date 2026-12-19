@@ -660,7 +660,7 @@
     html += '<section class="panel"><p class="panel-k">✨ 운세 자세히</p>' +
       bar('💗 애정', scores.love) + bar('💰 금전'.replace('전','전'), scores.money) + bar('🌿 건강', scores.health) + bar('💼 일', scores.work) + '</section>';
 
-    html += '<section class="panel"><p class="panel-k">📖 세 가지 이야기</p>' +
+    html += '<section class="panel"><p class="panel-k">📖 네 가지 이야기</p>' +
       line('💗', LINES.love[band(scores.love)], r) +
       line('🪙', LINES.money[band(scores.money)], r) +
       line('🌿', LINES.health[band(scores.health)], r) +
