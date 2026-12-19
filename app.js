@@ -549,8 +549,9 @@
   function tarotCardHtml(idx, o) {
     var t = TAROT[idx];
     var cls = 'tarot-card' + (o && o.show ? ' show' : '');
-    var tag = o && o.button ? 'button' : 'div';
-    var s = '<div class="tarot-hold"><' + tag + (o && o.button ? ' id="drawBtn" aria-label="카드 뽑기"' : '') + ' class="' + cls + '">';
+    var tag = (o && (o.button || o.replay)) ? 'button' : 'div';
+    var attrs = o && o.button ? ' id="drawBtn" aria-label="카드 뽑기"' : (o && o.replay ? ' id="tarot-replay" type="button" aria-label="카드 다시 돌리기"' : '');
+    var s = '<div class="tarot-hold"><' + tag + attrs + ' class="' + cls + '">';
     var nn = (idx < 10 ? '0' : '') + idx;
     s += '<div class="face back">' + tarotBackSvg() + '</div>';
     s += '<div class="face front"><span class="tc-frame"></span>' +
@@ -852,7 +853,7 @@
     if (drawn) {
       var idx = parseInt(saved, 10);
       var t = TAROT[idx];
-      html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(idx, { show: true }) + '</div>';
+      html += '<div class="tarot-wrap"><span class="halo"></span>' + tarotBurstHtml() + tarotCardHtml(idx, { show: true, replay: true }) + '</div>';
       html += '<section class="panel"><p class="panel-k">🔮 오늘의 메시지</p><p class="panel-t">' + t.t + '</p></section>';
       html += '<button type="button" class="palm-book" id="tarot-share">오늘의 카드 친구에게 보내기</button>';
       html += '<p class="foot">오늘의 카드는 이미 뽑았어요. 내일 다시 만나요</p>';
@@ -870,26 +871,38 @@
       var tt = TAROT[parseInt(get(k), 10)];
       if (tt) shareOrCopy('오늘의 타로 · ' + tt.n + ' (' + tt.k + ')\n' + tt.t);
     });
+    /* 카드를 빙글빙글 돌려 앞면에서 멈춘다 (회전은 CSS tarotSpin). 여러 번 눌러도 매번 다시 돈다. */
+    function spinCard(card, wrap, windup) {
+      if (!card) return;
+      if (wrap) wrap.classList.add('drawing');
+      setTimeout(function () {
+        card.classList.remove('spin', 'show');
+        void card.offsetWidth;                 /* 클래스 재적용 시 애니메이션을 처음부터 다시 */
+        card.classList.add('spin');
+        if (wrap) wrap.classList.add('spinning');
+      }, windup || 0);
+      setTimeout(function () {
+        if (wrap) { wrap.classList.remove('spinning'); wrap.classList.add('revealed'); }
+      }, (windup || 0) + TAROT_SPIN_MS);
+    }
     var btn = document.getElementById('drawBtn');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
+    if (btn) btn.addEventListener('click', function () {
       if (btn.getAttribute('data-busy')) return;
       btn.setAttribute('data-busy', '1');
       var key = 'tarot.' + TODAY.getFullYear() + '-' + (TODAY.getMonth() + 1) + '-' + TODAY.getDate();
       var total = jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate()) + (my ? my.di : 11);
       var idx = total % 22;
       set(key, String(idx));
-      var wrap = document.querySelector('.tarot-wrap');
-      if (wrap) wrap.classList.add('drawing');
-      /* 살짝 모았다가 카드를 빙글빙글 돌려 앞면에서 멈춘다 (회전은 CSS tarotSpin) */
-      setTimeout(function () {
-        btn.classList.add('spin');
-        if (wrap) wrap.classList.add('spinning');
-      }, 240);
-      setTimeout(function () {
-        if (wrap) { wrap.classList.remove('spinning'); wrap.classList.add('revealed'); }
-      }, 240 + TAROT_SPIN_MS);
+      spinCard(btn, document.querySelector('.tarot-wrap'), 240);
       setTimeout(function () { show('tarot'); }, 240 + TAROT_SPIN_MS + 1500);
+    });
+    /* 이미 뽑은 앞면 카드를 눌러도 매번 다시 빙글빙글 돌아 해석을 보여 준다 */
+    var rp = document.getElementById('tarot-replay');
+    if (rp) rp.addEventListener('click', function () {
+      if (rp.getAttribute('data-busy')) return;
+      rp.setAttribute('data-busy', '1');
+      spinCard(rp, document.querySelector('.tarot-wrap'), 120);
+      setTimeout(function () { rp.removeAttribute('data-busy'); }, 120 + TAROT_SPIN_MS);
     });
   }
 

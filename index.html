@@ -497,8 +497,8 @@ input:focus{outline:none;border-color:var(--gold)}
 .tarot-wrap.revealed .tc-title{animation:namePop .7s cubic-bezier(.2,1.45,.4,1) both}
 @keyframes namePop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){
+  /* 다만 카드를 누를 때의 회전(tarotSpin)은 손님이 직접 누른 동작이라 그대로 보여 준다 */
   .halo,.face.back::after,.tarot-burst b,.tarot-burst i,.tarot-wrap.revealed .face.front,.tarot-wrap.revealed .tc-title{animation:none!important}
-  .tarot-card.spin{animation:none!important;transform:rotateY(180deg)}
   .tarot-wrap.spinning .halo{animation:none!important}
   .tarot-wrap.spinning .tarot-hold{transform:none}
   .tc-img,.tc-numtop,.tc-cap{transition:none!important}
@@ -836,6 +836,6 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
