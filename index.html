@@ -788,6 +788,54 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 .mbm-toggle{display:block;width:100%;margin:12px 0 0;padding:10px 14px;min-height:44px;cursor:pointer;
   border:1px dashed var(--line2);border-radius:12px;background:none;color:var(--gold);font-family:var(--sans);font-size:13.5px;font-weight:600}
 .mbm-toggle:active{background:rgba(227,200,139,.14)}
+/* 토정비결 (한 해·월·일 운세 달력) */
+.tj-nav{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 4px}
+.tj-arrow{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:rgba(227,200,139,.05);color:var(--gold);font-size:22px;line-height:1;cursor:pointer;font-family:var(--sans)}
+.tj-arrow:active{background:rgba(227,200,139,.2);border-color:var(--gold)}
+.tj-title-btn{min-height:44px;padding:6px 16px;border:0;background:none;cursor:pointer;font-family:var(--serif);font-size:23px;letter-spacing:.04em;color:#ffe7ad;text-shadow:0 0 14px rgba(255,214,120,.45)}
+.tj-title-btn:active{opacity:.7}
+.tj-cap{margin:0 0 2px;text-align:center;font-size:12px;letter-spacing:.06em;color:var(--gold-dim)}
+.tj-big{margin-top:2px}
+.tj-big b{font-size:42px}
+.tj-say{margin-top:10px}
+.tj-cmp{margin:10px 0 0;font-size:12.5px;line-height:1.7;color:var(--muted);text-align:center;word-break:keep-all}
+.tj-cmp b{color:#ffe7ad;font-weight:700}
+.tj-months{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tj-mt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px 9px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(227,200,139,.05);color:var(--text);font-family:var(--sans);cursor:pointer}
+.tj-mt.on{border-color:var(--gold);background:rgba(227,200,139,.18);box-shadow:0 0 12px rgba(255,214,120,.25)}
+.tj-mt-n{font-size:12px;letter-spacing:.04em;color:var(--muted)}
+.tj-mt.on .tj-mt-n{color:#ffe7ad}
+.tj-num{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tj-num.lv1{color:#8e97b8;font-weight:500}
+.tj-num.lv2{color:#b9a67c;font-weight:600}
+.tj-num.lv3{color:#d9c08a;font-weight:600}
+.tj-num.lv4{color:#ffd977;text-shadow:0 0 10px rgba(255,214,120,.45)}
+.tj-num.lv5{color:#ffc247;font-weight:800;text-shadow:0 0 14px rgba(255,190,70,.6)}
+.tj-mt-bar{flex:none;width:100%;gap:3px}
+.tj-mt-bar i{height:5px;border-radius:3px}
+.tj-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 0}
+.tj-dow{text-align:center;font-size:11px;padding:2px 0 4px;color:var(--gold-dim);letter-spacing:.04em}
+.tj-dow.sun{color:#ff9b8a}
+.tj-dow.sat{color:#9fc0ff}
+.tj-cell,.tj-day{min-height:46px}
+.tj-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 0 4px;border:1px solid rgba(227,200,139,.12);border-radius:10px;
+  background:rgba(255,255,255,.025);cursor:pointer;color:var(--text);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+.tj-day:active{background:rgba(227,200,139,.16)}
+.tj-day-n{font-size:12.5px;line-height:1.1;color:#d9dcec}
+.tj-day-s{font-size:11.5px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.tj-day-s.lv1{color:#8e97b8;font-weight:500}
+.tj-day-s.lv2{color:#b9a67c}
+.tj-day-s.lv3{color:#d9c08a}
+.tj-day-s.lv4{color:#ffd977}
+.tj-day-s.lv5{color:#ffc247;font-weight:800}
+.tj-day.today{border-color:rgba(255,214,120,.85);box-shadow:0 0 10px rgba(255,214,120,.35)}
+.tj-day.today .tj-day-n{color:#ffe7ad;font-weight:800}
+.tj-day.sel{border-color:var(--gold);background:rgba(227,200,139,.22)}
+.tj-hint{margin:12px 0 0;text-align:center;font-size:12.5px;color:var(--muted)}
+.tj-sel{margin-top:12px;padding-top:12px;border-top:1px solid rgba(227,200,139,.14)}
+/* 5개 탭이 한 줄에 들어가도록 탭 글씨 살짝 조정 */
+.seg-row .seg{font-size:12px;letter-spacing:-.05em;padding-left:0;padding-right:0}
 </style>
 </head>
 <body>
@@ -819,6 +867,7 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
       <button class="seg" data-tab="palm">✋ 손금</button>
       <button class="seg" data-tab="gunghap">💞 궁합</button>
       <button class="seg" data-tab="lotto">🎲 로또</button>
+      <button class="seg" data-tab="tojeong">📜 토정비결</button>
     </div>
   </nav>
 
@@ -874,6 +923,6 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

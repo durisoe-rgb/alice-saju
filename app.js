@@ -2388,6 +2388,175 @@
   /* ---------- 화면 ---------- */
   var current = 'today';
 
+  /* ---------- 토정비결: 한 해(세운) · 한 달(월운) · 하루(일진) 운세 달력 ---------- */
+  var tjState = { y: 0, m: 0, sel: null };
+  var TJ_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  var TJ_YEAR_SAY = {
+    good: ['올해는 씨앗을 심고 키우기 좋은 해예요. 하나를 골라 꾸준히 밀고 나가면 결실이 따라와요.', '올해는 흐름이 내 편이에요. 미뤄 둔 계획이 있다면 올해 안에 시작해 보세요.'],
+    mid: ['올해는 오르내림이 고른 편이에요. 서두르지 않고 제 걸음으로 가면 나쁘지 않아요.', '올해는 작은 일상이 쌓여 큰 힘이 되는 해예요. 무리하지 않는 쪽이 이득이에요.'],
+    low: ['올해는 쉬어 가며 힘을 비축하기 좋은 해예요. 큰 변화보다 몸과 마음을 돌보는 쪽이 좋아요.', '올해는 조금 더디게 가는 해예요. 서두르기보다 지키는 데 마음을 두세요.']
+  };
+  var TJ_MONTH_SAY = {
+    good: ['기운이 올라오는 달이에요. 미뤄 둔 일을 꺼내 놓기 좋아요.', '사람과 만남이 잘 열리는 달이에요. 먼저 인사하면 좋은 소식이 따라와요.'],
+    mid: ['무난하게 흘러가는 달이에요. 하나씩 정리하며 가면 좋아요.', '크고 작은 일이 고르게 오는 달이에요. 서두르지 않는 게 좋아요.'],
+    low: ['살짝 더디게 가는 달이에요. 무리한 확장보다 지키는 데 집중하세요.', '지출이 새기 쉬운 달이에요. 꼭 필요한 곳에만 써 보세요.']
+  };
+  var TJ_DAY_SAY = {
+    good: ['일이 술술 풀리는 날이에요. 먼저 웃으면 복이 따라와요.', '기대 이상의 소식이 들려올 수 있어요. 나서는 쪽이 이득이에요.', '사람을 만나기 좋은 날이에요. 좋은 인연은 인사 한마디에서 시작돼요.'],
+    mid: ['평소처럼 흘러가는 날이에요. 무리하지 않으면 충분한 하루예요.', '작은 일에 욱하기 쉬운 날이에요. 한 박자 쉬었다가 말해요.', '하던 일을 차분히 이어 가기 좋은 날이에요.'],
+    low: ['기운이 살짝 가라앉는 날이에요. 큰 결정은 다음 날로 미뤄 두세요.', '말이 오해를 부르기 쉬워요. 확인 한 번 더 하면 좋아요.', '지갑을 닫아 두세요. 꼭 필요한 것만 사는 게 좋아요.']
+  };
+
+  function tjBase() {
+    if (!my) return 37;
+    return (my.y.s * 7 + my.y.b * 5 + my.m.s * 3 + my.m.b * 11 + my.d.s * 13 + my.d.b * 17 + (my.h ? my.h.b * 19 : 5)) % 97;
+  }
+  /* 같은 사람·같은 날짜면 언제나 같은 점수(사주 간지 + 날짜로 결정) */
+  function tjScore(kind, y, m, d) {
+    var salt = kind === 'y' ? 101 : (kind === 'm' ? 211 : 307);
+    var lo = kind === 'y' ? 48 : (kind === 'm' ? 42 : 34);
+    var span = kind === 'y' ? 46 : (kind === 'm' ? 52 : 62);
+    var r = rng(jdn(y, m, d) * 131 + tjBase() * 17 + salt);
+    return (lo + Math.floor(r() * span)) / 10;
+  }
+  function tjSay(kind, y, m, d, s) {
+    var salt = kind === 'y' ? 401 : (kind === 'm' ? 503 : 601);
+    var r = rng(jdn(y, m, d) * 977 + tjBase() * 31 + salt);
+    var pool = kind === 'y' ? TJ_YEAR_SAY : (kind === 'm' ? TJ_MONTH_SAY : TJ_DAY_SAY);
+    return pick(pool[band(s * 10)], r);
+  }
+  function tjSegsHTML(s) {
+    var filled = Math.round(s / 2), out = '', k;
+    for (k = 0; k < 5; k++) out += '<i class="' + (k < filled ? 'on' : '') + '"></i>';
+    return out;
+  }
+  function tjScoreRow(label, s) {
+    var lv = scLvl(s, 10);
+    return '<div class="row ' + lv + '"><span class="row-l">' + label + '</span><span class="bar ' + lv + '">' + tjSegsHTML(s) + '</span><span class="row-n">' + s.toFixed(1) + '</span></div>';
+  }
+
+  function tojeongInner() {
+    var st = tjState;
+    if (!st.y) { st.y = TODAY.getFullYear(); st.m = TODAY.getMonth() + 1; }
+    var y = st.y, m = st.m;
+    var ty = TODAY.getFullYear(), tm = TODAY.getMonth() + 1, td = TODAY.getDate();
+
+    var html = '<div class="hero"><p class="kicker">한 해 · 한 달 · 하루의 흐름</p><h1 class="script">토정비결</h1>' +
+      '<p class="sub">' + (my ? esc(P.name || '내') + ' 사주와 날짜로 보는 운세 달력' : '날짜마다 기운이 다르게 흐르는 걸 달력으로 봐요') + '</p></div>';
+
+    /* 한 해 (세운) */
+    var ys = tjScore('y', y, 7, 1), ylv = scLvl(ys, 10);
+    var bestM = 1, bestMs = -1, worstM = 1, worstMs = 99, msList = [], mm, ms;
+    for (mm = 1; mm <= 12; mm++) {
+      ms = tjScore('m', y, mm, 1); msList.push(ms);
+      if (ms > bestMs) { bestMs = ms; bestM = mm; }
+      if (ms < worstMs) { worstMs = ms; worstM = mm; }
+    }
+    html += '<section class="panel tj-year">' +
+      '<div class="tj-nav"><button type="button" class="tj-arrow" data-act="yprev" aria-label="이전 해">‹</button>' +
+      '<button type="button" class="tj-title-btn" data-act="year">' + y + '년</button>' +
+      '<button type="button" class="tj-arrow" data-act="ynext" aria-label="다음 해">›</button></div>' +
+      '<p class="tj-cap">📜 한 해 운세 · 세운</p>' +
+      '<div class="score-big tj-big"><b class="' + ylv + '">' + ys.toFixed(1) + '</b><span>/ 10</span></div>' +
+      tjScoreRow('한 해 점수', ys) +
+      '<p class="panel-t tj-say">' + tjSay('y', y, 7, 1, ys) + '</p>' +
+      '<p class="tj-cmp">' + y + '년 가장 기운이 좋은 달은 <b>' + bestM + '월</b> · ' + bestMs.toFixed(1) + '점</p>' +
+      '</section>';
+
+    /* 매월 (월운) 12칸 */
+    html += '<section class="panel"><p class="panel-k">📅 매월 운세 · 10점 만점</p><div class="tj-months">';
+    for (mm = 1; mm <= 12; mm++) {
+      ms = msList[mm - 1];
+      var mlv = scLvl(ms, 10);
+      html += '<button type="button" class="tj-mt' + (mm === m ? ' on' : '') + '" data-m="' + mm + '">' +
+        '<span class="tj-mt-n">' + mm + '월</span>' +
+        '<span class="tj-num ' + mlv + '">' + ms.toFixed(1) + '</span>' +
+        '<span class="bar tj-mt-bar ' + mlv + '">' + tjSegsHTML(ms) + '</span></button>';
+    }
+    html += '</div><p class="tj-cmp">' + y + '년 가장 좋은 달은 <b>' + bestM + '월</b>(' + bestMs.toFixed(1) + '점), 가장 아쉬운 달은 <b>' + worstM + '월</b>(' + worstMs.toFixed(1) + '점)이에요</p></section>';
+
+    /* 이 달 (월운) + 달력 (일진) */
+    var msNow = msList[m - 1], mlvNow = scLvl(msNow, 10);
+    var dim = new Date(y, m, 0).getDate(), firstDow = new Date(y, m - 1, 1).getDay();
+    var bestD = 1, bestDs = -1, dd, ds;
+    for (dd = 1; dd <= dim; dd++) { ds = tjScore('d', y, m, dd); if (ds > bestDs) { bestDs = ds; bestD = dd; } }
+    html += '<section class="panel tj-monthpanel"><div class="tj-nav">' +
+      '<button type="button" class="tj-arrow" data-act="mprev" aria-label="이전 달">‹</button>' +
+      '<button type="button" class="tj-title-btn" data-act="month">' + y + '년 ' + m + '월</button>' +
+      '<button type="button" class="tj-arrow" data-act="mnext" aria-label="다음 달">›</button></div>' +
+      '<p class="tj-cap">🌙 ' + m + '월 운세 · 월운</p>' +
+      '<div class="score-big tj-big"><b class="' + mlvNow + '">' + msNow.toFixed(1) + '</b><span>/ 10</span></div>' +
+      tjScoreRow(m + '월 점수', msNow) +
+      '<p class="panel-t tj-say">' + tjSay('m', y, m, 1, msNow) + '</p>';
+    html += '<div class="tj-cal">';
+    for (dd = 0; dd < 7; dd++) html += '<span class="tj-dow' + (dd === 0 ? ' sun' : (dd === 6 ? ' sat' : '')) + '">' + TJ_DOW[dd] + '</span>';
+    for (dd = 0; dd < firstDow; dd++) html += '<span class="tj-cell tj-blank" aria-hidden="true"></span>';
+    for (dd = 1; dd <= dim; dd++) {
+      ds = tjScore('d', y, m, dd); var dlv = scLvl(ds, 10);
+      var isTd = (y === ty && m === tm && dd === td);
+      var isSel = st.sel === (y + '-' + m + '-' + dd);
+      html += '<button type="button" class="tj-day' + (isTd ? ' today' : '') + (isSel ? ' sel' : '') + '" data-d="' + dd + '" aria-label="' + m + '월 ' + dd + '일 ' + ds.toFixed(1) + '점">' +
+        '<span class="tj-day-n">' + dd + '</span><span class="tj-day-s ' + dlv + '">' + ds.toFixed(1) + '</span></button>';
+    }
+    html += '</div>';
+
+    /* 고른 날: 일진(간지) + 점수 + 한마디 + 비교 */
+    if (st.sel) {
+      var sd = parseInt(st.sel.split('-')[2], 10);
+      var ss = tjScore('d', y, m, sd), slv = scLvl(ss, 10);
+      var pil = pillars(y, m, sd, 12);
+      var iljin = STEM[pil.d.s] + BR[pil.d.b] + '일';
+      var cmp;
+      if (sd === bestD) cmp = '이 달에서 기운이 가장 좋은 날이에요. 자신 있게 움직여 보세요.';
+      else cmp = '이 달 가장 좋은 날은 <b>' + m + '월 ' + bestD + '일</b>(' + bestDs.toFixed(1) + '점) · 고른 날보다 ' + (bestDs - ss).toFixed(1) + '점 높아요.';
+      if (!(y === ty && m === tm && sd === td)) {
+        var tToday = tjScore('d', ty, tm, td), diff = Math.round((ss - tToday) * 10) / 10;
+        cmp += '<br>오늘(' + tm + '월 ' + td + '일 · ' + tToday.toFixed(1) + '점)과 비교하면 ' + (diff > 0 ? '+' : '') + diff.toFixed(1) + '점 ' + (diff > 0 ? '높아요' : (diff < 0 ? '낮아요' : '같아요')) + '.';
+      } else {
+        cmp += '<br>오늘은 이 달에서 ' + (bestD === td ? '가장 기운 좋은 날이에요!' : '가장 좋은 날(' + bestD + '일)보다 ' + (bestDs - ss).toFixed(1) + '점 낮아요.');
+      }
+      html += '<div class="tj-sel" id="tj-sel">' +
+        '<p class="panel-k">🔎 ' + m + '월 ' + sd + '일 · ' + iljin + '</p>' +
+        '<div class="score-big tj-big"><b class="' + slv + '">' + ss.toFixed(1) + '</b><span>/ 10</span></div>' +
+        tjScoreRow('이 날의 점수', ss) +
+        '<p class="panel-t tj-say">' + tjSay('d', y, m, sd, ss) + '</p>' +
+        '<p class="tj-cmp">' + cmp + '</p></div>';
+    } else {
+      html += '<p class="tj-hint">날짜를 톡 누르면 그날의 일진(간지)과 점수·한마디를 보여 줘요</p>';
+    }
+    html += '<p class="tj-cmp">이 달 가장 기운 좋은 날은 <b>' + m + '월 ' + bestD + '일</b> · ' + bestDs.toFixed(1) + '점</p></section>';
+    html += '<p class="foot">사주와 날짜로 계산한 재미용 풀이예요</p>';
+    return html;
+  }
+
+  function renderTojeong() { return '<div id="tj">' + tojeongInner() + '</div>'; }
+
+  function tjPaint() {
+    var r = document.getElementById('tj');
+    if (r) r.innerHTML = tojeongInner();
+  }
+
+  function bindTojeong() {
+    var root = document.getElementById('tj');
+    if (!root) return;
+    root.addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== root && !(t.getAttribute && (t.getAttribute('data-act') || t.getAttribute('data-m') !== null || t.getAttribute('data-d') !== null))) t = t.parentNode;
+      if (!t || t === root) return;
+      var act = t.getAttribute('data-act'), dm = t.getAttribute('data-m'), dd = t.getAttribute('data-d');
+      var st = tjState;
+      if (act === 'yprev') { st.y--; st.sel = null; }
+      else if (act === 'ynext') { st.y++; st.sel = null; }
+      else if (act === 'mprev') { st.m--; if (st.m < 1) { st.m = 12; st.y--; } st.sel = null; }
+      else if (act === 'mnext') { st.m++; if (st.m > 12) { st.m = 1; st.y++; } st.sel = null; }
+      else if (act === 'year' || act === 'month') { st.sel = null; }
+      else if (dm !== null) { st.m = parseInt(dm, 10); st.sel = null; }
+      else if (dd !== null) { st.sel = st.y + '-' + st.m + '-' + parseInt(dd, 10); }
+      else return;
+      tjPaint();
+    });
+  }
+
   /* ---------- MBTI ---------- */
   var MBTI_Q = [
     ['사람 많은 모임에 가면 기운이 나요', 'E', '조용히 혼자 있는 시간이 있어야 충전돼요', 'I'],
@@ -2706,6 +2875,7 @@
     else if (tab === 'tarot') { view.innerHTML = renderTarot(); bindTarot(); }
     else if (tab === 'gunghap') { view.innerHTML = renderGunghap(); bindGunghap(); }
     else if (tab === 'star') { view.innerHTML = renderStar(); }
+    else if (tab === 'tojeong') { view.innerHTML = renderTojeong(); bindTojeong(); }
     else if (tab === 'mbti') {
       if (!mbtiState.res) mbtiState.res = mbtiLoad();
       view.innerHTML = '<div id="mbti-body"></div>';
