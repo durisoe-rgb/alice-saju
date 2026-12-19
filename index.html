@@ -420,6 +420,8 @@ input:focus{outline:none;border-color:var(--gold)}
 .tarot-wrap.drawn .tarot-deck{opacity:.18;transform:translateY(18px) scale(.9)}
 .tarot-wrap:not(.drawn):not(.picking) .tarot-hold{opacity:0;pointer-events:none;transform:translateY(28px) scale(.6)}
 .tarot-wrap.picking ~ #drawBtn,.tarot-wrap.picking ~ #tarot-cancel{opacity:.35;pointer-events:none}
+.tarot-wrap.deck ~ #drawBtn{display:block;width:100%}
+.tarot-wrap.deck ~ #tarot-cancel{display:block;width:100%;margin-top:10px}
 .face{
   position:absolute;inset:0;border-radius:11px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:block;overflow:hidden;
@@ -852,6 +854,6 @@ button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padd
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
