@@ -617,6 +617,102 @@
 
   function band(s) { return s >= 68 ? 'good' : (s >= 45 ? 'mid' : 'low'); }
 
+  /* ---------- 띠 운세 (12지) ---------- */
+  var ZODIAC_EMOJI = ['🐭', '🐮', '🐯', '🐰', '🐲', '🐍', '🐴', '🐑', '🐵', '🐔', '🐶', '🐷'];
+  var ZODIAC_EN = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'sheep', 'monkey', 'rooster', 'dog', 'pig'];
+  var ZODIAC_ONE = [
+    '눈치가 빠르고 챙길 것을 잘 챙기는 똑똑한 쪽이에요.',
+    '묵묵히 제 일을 해내는 우직함이 가장 큰 힘이에요.',
+    '겁 없이 앞장서는 배짱과 카리스마가 있어요.',
+    '말랑하고 다정해서 곁에 두면 마음이 놓이는 쪽이에요.',
+    '꿈이 크고 남다른 기운으로 사람들의 시선을 끌어요.',
+    '속을 잘 드러내지 않지만 한번 정하면 깊이 파고들어요.',
+    '어디든 달려가고 싶은 자유로운 기질의 소유자예요.',
+    '온화하고 배려심 깊어 함께 있으면 마음이 편해져요.',
+    '재치와 아이디어가 넘쳐 어디서든 분위기를 살려요.',
+    '부지런하고 꼼꼼해 맡은 일은 끝까지 해내요.',
+    '의리와 충직함의 대명사, 한번 마음을 주면 끝까지 가요.',
+    '넉넉하고 복을 부르는 기운이 있어요. 먹고 웃는 일에 잘해요.'
+  ];
+  /* 띠 궁합: 육합(짝) · 삼합(한 패) · 충(부딪히는 띠 = (i+6)%12) */
+  var ZODIAC_HEP = { 0: 1, 1: 0, 2: 11, 11: 2, 3: 10, 10: 3, 4: 9, 9: 4, 5: 8, 8: 5, 6: 7, 7: 6 };
+  var ZODIAC_TRI = [[8, 0, 4], [2, 6, 10], [5, 9, 1], [11, 3, 7]];
+  var ZODIAC_SAY = {
+    good: [
+      '누가 봐도 기분 좋은 일이 하나쯤 생겨요. 나서는 쪽이 이득이에요.',
+      '흐름이 내 편이에요. 미뤄 둔 이야기를 꺼내 보기 좋은 날이에요.',
+      '웃는 얼굴이 복을 불러요. 먼저 인사하면 좋은 기회가 따라와요.',
+      '하고 싶던 일을 하나는 꼭 해 보세요. 오늘 나서면 잘 풀려요.'
+    ],
+    mid: [
+      '무난하게 흘러가는 하루예요. 평소보다 반 박자만 천천히 가면 좋아요.',
+      '작은 일에 마음이 흔들릴 수 있어요. 한 번 쉬었다가 말해 보세요.',
+      '계획대로 되는 날은 아니어도 나쁘지 않아요. 즐겁게 때워 보세요.',
+      '기대를 살짝 낮추면 오히려 기분 좋은 일이 찾아와요.',
+      '나보다 편한 사람과 한 끼 나누면 기운이 차올라요.'
+    ],
+    low: [
+      '기운이 살짝 처지는 날이에요. 큰 결정은 내일로 미뤄 두세요.',
+      '말 한마디에 오해가 생기기 쉬워요. 한 번 더 확인하고 보내세요.',
+      '지갑을 조금만 닫아 두세요. 꼭 필요한 것만 사는 게 좋아요.',
+      '피곤이 겹치기 쉬워요. 오늘은 일찍 쉬는 게 제일의 운이에요.'
+    ]
+  };
+  var zodiacPick = null;   /* 생년월일이 없을 때 직접 고른 띠 */
+
+  function zodiacOfYear(y) { return ((y - 4) % 12 + 12) % 12; }
+  function zodiacBest(i) {
+    var out = [ZODIAC_HEP[i]], k, j;
+    for (k = 0; k < ZODIAC_TRI.length; k++) if (ZODIAC_TRI[k].indexOf(i) >= 0) {
+      for (j = 0; j < 3; j++) if (ZODIAC_TRI[k][j] !== i && out.indexOf(ZODIAC_TRI[k][j]) < 0) out.push(ZODIAC_TRI[k][j]);
+    }
+    return out;
+  }
+  function zodiacDay(i) {
+    var d = jdn(TODAY.getFullYear(), TODAY.getMonth() + 1, TODAY.getDate());
+    var r = rng((i + 1) * 7919 + d * 131 + 2026);
+    var score = Math.round(44 + Math.floor(r() * 53)) / 10;   /* 4.4 ~ 9.6 */
+    return { score: score, say: pick(ZODIAC_SAY[band(score * 10)], r) };
+  }
+  function zodiacArt(i, sz) {
+    return '<span class="zt-fig zt-' + (sz || 'sm') + '"><span class="zt-fb" aria-hidden="true">' + ZODIAC_EMOJI[i] + '</span>' +
+      '<img src="zodiac/' + ZODIAC_EN[i] + '.png" alt="' + ZODIAC[i] + ' 띠 동물 그림" loading="lazy" onerror="this.style.display=\'none\'"></span>';
+  }
+
+  function renderZodiac() {
+    var html = '<section class="panel zt" id="zt"><p class="panel-k">🪄 오늘의 띠 운세</p>';
+    var zi = null, ytxt = '';
+    if (my && P.birth) {
+      var yy = parseInt(P.birth.split('-')[0], 10);
+      if (!isNaN(yy)) { zi = zodiacOfYear(yy); ytxt = yy + '년생 · ' + ZODIAC[zi] + '의 해'; }
+    } else if (zodiacPick !== null) { zi = zodiacPick; ytxt = '직접 고른 띠로 보는 중'; }
+
+    if (zi === null) {
+      html += '<p class="panel-t">태어난 해를 고르면 오늘의 띠 운세를 볼 수 있어요.</p><div class="zt-pick">';
+      for (var k = 0; k < 12; k++) html += '<button type="button" class="zt-pk" data-zt="' + k + '">' + zodiacArt(k, 'sm') + '<span>' + ZODIAC[k] + '</span></button>';
+      return html + '</div><p class="zt-note">생년월일을 넣으면 내 띠가 저절로 보여요.</p></section>';
+    }
+
+    var d = zodiacDay(zi), lv = scLvl(d.score, 10), filled = Math.round(d.score / 2), segs = '', s;
+    for (s = 0; s < 5; s++) segs += '<i class="' + (s < filled ? 'on' : '') + '"></i>';
+    var best = zodiacBest(zi), chips = '', b;
+    for (b = 0; b < best.length; b++) chips += '<span class="zt-chip">' + zodiacArt(best[b], 'xs') + ZODIAC[best[b]] + '</span>';
+    var care = (zi + 6) % 12;
+
+    html += '<div class="zt-head">' + zodiacArt(zi, 'lg') +
+      '<div class="zt-id"><p class="zt-name">' + ZODIAC[zi] + '띠</p>' +
+      '<p class="zt-nature">' + ZODIAC_ONE[zi] + '</p>' +
+      (ytxt ? '<p class="zt-year">' + ytxt + '</p>' : '') + '</div></div>';
+    html += '<div class="zt-score"><div class="row ' + lv + '"><span class="row-l">오늘 점수</span><span class="bar ' + lv + '">' + segs + '</span><span class="row-n">' + d.score.toFixed(1) + '</span></div></div>';
+    html += '<p class="zt-say"><span class="zt-say-k">오늘의 한마디</span>' + d.say + '</p>';
+    html += '<div class="zt-row">' +
+      '<div class="zt-match"><p class="zt-mk">잘 맞는 띠</p><div class="zt-chips">' + chips + '</div></div>' +
+      '<div class="zt-match"><p class="zt-mk">조심할 띠</p><div class="zt-chips"><span class="zt-chip">' + zodiacArt(care, 'xs') + ZODIAC[care] + '</span></div></div>' +
+      '</div>';
+    html += '<p class="zt-note">설 전에 태어난 분은 전년 띠로 보는 게 전통이에요 · 띠 운세는 재미용 풀이예요</p>';
+    return html + '</section>';
+  }
+
   function renderToday() {
     var t = todayInfo();
     var p = t.p;
@@ -673,6 +769,8 @@
       '<div class="luck-i"><span class="luck-k">좋은 시간</span><span class="luck-v">' + luckHour + '</span></div>' +
       '</section>';
 
+    html += renderZodiac();
+
     var tipText = pick(TIP, r);
     html += '<section class="panel tip"><p class="panel-k">🍀 오늘의 한마디</p><p class="panel-t script-s">' + tipText + '</p></section>';
     todayShareText = '오늘의 기운 ' + scores.all + '점' + (tone ? ' · ' + tone + '의 날' : '') + '\n' + tipText;
@@ -721,6 +819,16 @@
   function bindToday() {
     var b = document.getElementById('today-share');
     if (b) b.addEventListener('click', function () { shareOrCopy(todayShareText); });
+    var zt = document.getElementById('zt');
+    if (zt) zt.addEventListener('click', function (ev) {
+      var t = ev.target;
+      while (t && t !== zt && !(t.getAttribute && t.getAttribute('data-zt'))) t = t.parentNode;
+      if (!t || t === zt) return;
+      var k = parseInt(t.getAttribute('data-zt'), 10);
+      if (isNaN(k)) return;
+      zodiacPick = k;
+      show('today');
+    });
   }
 
   function line(mark, texts, r) {
