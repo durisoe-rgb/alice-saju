@@ -2769,8 +2769,32 @@
     });
   }
 
+  /* 첫 진입 인트로 스플래시: 같은 세션에서는 다시 보지 않는다 (?splash=1 강제로 보기, ?nosplash=1 끄기) */
+  function initSplash() {
+    var sp = document.getElementById('splash');
+    if (!sp || !sp.parentNode) return;
+    var q = '';
+    try { q = String(location.search || ''); } catch (e) { q = ''; }
+    var force = q.indexOf('splash=1') >= 0, nos = q.indexOf('nosplash=1') >= 0;
+    var seen = false;
+    try { seen = sessionStorage.getItem('saju.splash') === '1'; } catch (e) { }
+    if (nos || (seen && !force)) { sp.parentNode.removeChild(sp); return; }
+    try { sessionStorage.setItem('saju.splash', '1'); } catch (e) { }
+    function done() { if (sp.parentNode) sp.parentNode.removeChild(sp); }
+    sp.addEventListener('click', function () { sp.classList.add('skip'); done(); });
+    setTimeout(done, 2300);
+  }
+
+  /* 상단 로고를 누르면 어느 탭에서든 오늘(홈) 탭으로 */
+  function initBrand() {
+    var bh = document.getElementById('brand-home');
+    if (bh) bh.addEventListener('click', function () { show('today'); window.scrollTo(0, 0); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     loadProfile();
+    initSplash();
+    initBrand();
     bindSetup();
     var navs = document.querySelectorAll('.seg');
     for (var i = 0; i < navs.length; i++) {
