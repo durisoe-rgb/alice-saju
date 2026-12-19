@@ -447,13 +447,38 @@ a.palm-book{display:block;text-align:center;text-decoration:none}
 .mbti-back{margin:0;padding:8px 4px;min-height:44px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer}
 .mbti-type{font-size:52px;letter-spacing:.08em;color:#ffe0a0;text-shadow:0 0 26px rgba(255,214,120,.45);margin:0}
 .mbti-nick{font-family:var(--serif);font-size:19px;color:#f6f1e2;margin:8px 0 0}
+.mbti-hero{padding:10px 0 24px}
+.mbti-char{position:relative;width:196px;height:196px;margin:6px auto 16px;border-radius:50%;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid rgba(227,200,139,.7);
+  background:radial-gradient(circle at 50% 35%,#1c2a5c 0%,#0a1029 72%);
+  box-shadow:0 0 0 6px rgba(227,200,139,.07),0 0 30px rgba(244,217,152,.4),0 0 70px rgba(244,217,152,.16),0 12px 28px rgba(0,0,0,.45);
+  animation:mbtiGlow 3.6s ease-in-out infinite}
+@keyframes mbtiGlow{0%,100%{box-shadow:0 0 0 6px rgba(227,200,139,.07),0 0 24px rgba(244,217,152,.32),0 0 60px rgba(244,217,152,.12),0 12px 28px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 6px rgba(227,200,139,.11),0 0 36px rgba(244,217,152,.5),0 0 84px rgba(244,217,152,.22),0 12px 28px rgba(0,0,0,.45)}}
+.mbti-char .mbti-fb{font-size:84px;line-height:1;filter:drop-shadow(0 0 16px rgba(255,214,120,.45))}
+.mbti-char img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .mbti-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .mbti-chip{display:inline-block;font-size:13px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;color:#f2d996;background:rgba(227,200,139,.06)}
 button.mbti-chip{cursor:pointer;font-family:var(--sans)}
-.mbti-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
-.mbti-grid button{padding:12px 2px;border:1px solid var(--line);border-radius:12px;background:rgba(227,200,139,.05);
-  color:var(--text);font-family:var(--serif);font-size:14px;font-weight:600;cursor:pointer}
+button.mbti-chip.mbti-chip-m{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;min-height:34px}
+.mbti-chip-fig{position:relative;width:26px;height:26px;flex:none;border-radius:50%;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;border:1px solid rgba(227,200,139,.55);
+  background:radial-gradient(circle at 50% 35%,#1c2a5c,#0a1029 72%)}
+.mbti-chip-fig .mbti-fb{font-size:14px;line-height:1}
+.mbti-chip-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mbti-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.mbti-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px 9px;
+  border:1px solid var(--line);border-radius:12px;background:rgba(227,200,139,.05);
+  color:var(--text);font-family:var(--serif);font-size:13.5px;font-weight:600;cursor:pointer}
 .mbti-grid button.on{border-color:var(--gold);color:#ffe7ad;background:rgba(227,200,139,.2)}
+.mbti-tile-fig{position:relative;width:58px;max-width:100%;aspect-ratio:1/1;border-radius:50%;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;border:1px solid rgba(227,200,139,.45);
+  background:radial-gradient(circle at 50% 35%,#1c2a5c,#0a1029 72%);box-shadow:0 0 12px rgba(244,217,152,.14)}
+.mbti-tile-fig .mbti-fb{font-size:26px;line-height:1}
+.mbti-tile-fig img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mbti-tile-t{line-height:1.1;letter-spacing:.02em}
+.mbti-grid button.on .mbti-tile-fig{border-color:var(--gold);box-shadow:0 0 14px rgba(255,214,120,.45)}
 .mbti-note{margin:10px 0 0;font-size:12.5px;color:var(--muted);line-height:1.65}
 
 /* 설정 화면 */
@@ -568,6 +593,6 @@ button.mbti-chip{cursor:pointer;font-family:var(--sans)}
 
 <div id="toast"></div>
 <script src="palm-ai-key.js?v=1"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

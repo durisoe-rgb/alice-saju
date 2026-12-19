@@ -2171,9 +2171,16 @@
     return { type: type, pct: pct };
   }
 
+  function mbtiFigHTML(type, alt) {
+    var t = MBTI_T[type];
+    return '<span class="mbti-fb" aria-hidden="true">' + t.e + '</span>' +
+      '<img src="mbti/' + type.toLowerCase() + '.png" alt="' + esc(alt || '') + '" loading="lazy" onerror="this.style.display=\'none\'">';
+  }
+
   function mbtiHero(type) {
     var t = MBTI_T[type];
-    return '<div class="hero"><p class="kicker">나의 MBTI</p>' +
+    return '<div class="hero mbti-hero"><p class="kicker">나의 MBTI · 대표 캐릭터</p>' +
+      '<div class="mbti-char">' + mbtiFigHTML(type, type + ' 대표 캐릭터') + '</div>' +
       '<h1 class="mbti-type">' + type + '</h1>' +
       '<p class="mbti-nick">' + t.e + ' ' + t.n + '</p></div>';
   }
@@ -2201,7 +2208,8 @@
     out += '<section class="panel"><p class="panel-k">💞 잘 맞는 유형</p><div class="mbti-chips">';
     for (var m = 0; m < t.m.length; m++) {
       var mt = t.m[m];
-      out += '<button type="button" class="mbti-chip" data-type="' + mt + '">' + MBTI_T[mt].e + ' ' + mt + ' · ' + MBTI_T[mt].n + '</button>';
+      out += '<button type="button" class="mbti-chip mbti-chip-m" data-type="' + mt + '">' +
+        '<span class="mbti-chip-fig">' + mbtiFigHTML(mt, '') + '</span>' + mt + ' · ' + MBTI_T[mt].n + '</button>';
     }
     out += '</div><p class="mbti-note">MBTI는 재미와 참고로 보는 성격 지도예요. 같은 유형이어도 사람마다 다르고, 유형이 사람을 정하는 건 아니에요.</p></section>';
     out += '<button type="button" class="btn-gold" data-act="retest">다시 검사하기</button>';
@@ -2214,7 +2222,9 @@
     var g = '<div class="mbti-grid" id="mbti-grid">';
     for (var i = 0; i < MBTI_ORDER.length; i++) {
       var t = MBTI_ORDER[i];
-      g += '<button type="button" data-pr" data-type="' + t + '" class="' + (t === cur ? 'on' : '') + '">' + t + '</button>';
+      g += '<button type="button" data-pr" data-type="' + t + '" class="' + (t === cur ? 'on' : '') + '">' +
+        '<span class="mbti-tile-fig">' + mbtiFigHTML(t, '') + '</span>' +
+        '<span class="mbti-tile-t">' + t + '</span></button>';
     }
     return g + '</div>';
   }
