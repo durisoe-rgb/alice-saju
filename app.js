@@ -1687,7 +1687,7 @@
     '손바닥은 늘 일하는 사람의 것이 제일 좋은 상이라고 해요. 그런 손이에요.'
   ];
   var palmFullState = { step: -1, ans: {} };
-  var palmState = { line: 'life', hand: 'right', res: null, photo: null };
+  var palmState = { line: 'life', hand: 'right', res: null, photo: null, ai: null, aiLoading: false, aiErr: '' };
 
   function palmScore(key, idx, hand) {
     var seed = (my ? my.di : 13) * 53 + key.charCodeAt(0) * 17 + idx * 23 + (hand === 'right' ? 5 : 11);
@@ -1700,6 +1700,64 @@
     for (var i = 0; i < 5; i++) segs += '<i class="' + (i < filled ? 'on' : '') + '"></i>';
     if (big) return '<div class="score-big" style="margin-top:6px"><b>' + s.toFixed(1) + '</b><span>/ 10</span></div>';
     return '<div class="pf-sc"><span class="bar">' + segs + '</span><span class="pf-sc-n">' + s.toFixed(1) + '</span></div>';
+  }
+
+  /* ---------- 사진 손금 AI 분석 ---------- */
+  var PALM_AI_URL = 'https://api.groq.com/openai/v1/chat/completions';
+  var PALM_AI_MODEL = 'qwen/qwen3.8-27b';
+  var PALM_AI_PROMPT = '당신은 사진 속 손바닥을 보고 손금을 봐 주는 따뜻한 손금 상담가예요. 사진에서 보이는 손바닥의 선을 유심히 살펴보고 아래 JSON 형식만 정확히 출력하세요. 설명이나 마크다운 코드블록은 넣지 마세요.\n' +
+    '{"scores":[생명선,두뇌선,감정선,운명선,재물선,손바닥 모양 점수(각 0~10 숫자)],"items":[["생명선","풀이"],["두뇌선","풀이"],["감정선","풀이"],["운명선","풀이"],["재물선","풀이"],["손바닥 모양","풀이"]],"close":"마지막 한 마디"}\n' +
+    '규칙: 한국어 친근한 존댓말(~해요). 항목마다 2문장, 55자 안팎. 사진에서 실제로 보이는 선의 길이·굵기·끊김·갈림을 근거로 짚어 줄 것. 같은 문장 반복 금지. 점수는 선의 상태에 따라 5~9.5 사이에서 다르게. 마지막 close는 따뜻한 응원 한 문장.';
+
+  function palmAiLoad() {
+    try {
+      var v = get('palm.ai');
+      var r = v ? JSON.parse(v) : null;
+      if (r && r.items && r.items.length) return r;
+    } catch (e) { }
+    return null;
+  }
+
+  function palmAiParse(text) {
+    if (!text) return null;
+    text = String(text).replace(/```[a-zA-Z]*/g, '').replace(/```/g, '');
+    var a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    var raw;
+    try { raw = JSON.parse(text.slice(a, b + 1)); } catch (e) { return null; }
+    if (!raw || !raw.items || !raw.items.length) return null;
+    var items = [], scores = [], sum = 0, cnt = 0;
+    for (var i = 0; i < raw.items.length; i++) {
+      var it = raw.items[i];
+      if (!it || it.length < 2) continue;
+      items.push([String(it[0]), String(it[1])]);
+      var s = Number((raw.scores || [])[i]);
+      if (!isFinite(s)) s = null;
+      if (s !== null) { s = Math.max(0, Math.min(10, Math.round(s * 10) / 10)); sum += s; cnt++; }
+      scores.push(s);
+    }
+    if (!items.length) return null;
+    var total = cnt ? Math.round(sum / cnt * 10) / 10 : null;
+    return { items: items, scores: scores, total: total, close: raw.close ? String(raw.close) : '' };
+  }
+
+  function palmAiHTML() {
+    var d = palmState.ai;
+    var out = '<section class="panel tone" id="palm-full">';
+    if (palmState.photo) out += '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">';
+    out += '<p class="panel-k">사진으로 본 손금 풀이</p>';
+    var scores = d.scores || [];
+    var total = (typeof d.total === 'number') ? d.total : null;
+    if (total !== null) out += '<p class="panel-k" style="margin-top:10px">종합 점수</p>' + palmScoreHTML('종합', total, true);
+    for (var i = 0; i < d.items.length; i++) {
+      var sc = (typeof scores[i] === 'number') ? scores[i] : null;
+      out += '<div class="pf-item"><p class="pf-k">' + esc(d.items[i][0]) + '</p>' +
+        (sc !== null ? palmScoreHTML(d.items[i][0], sc, false) : '') +
+        '<p class="panel-t">' + esc(d.items[i][1]) + '</p></div>';
+    }
+    if (d.close) out += '<p class="pf-close">' + esc(d.close) + '</p>';
+    out += '<button type="button" class="palm-book" data-act="reanalyze">다른 사진으로 다시 분석하기</button>';
+    return out + '</section>';
   }
 
   function palmReading() {
@@ -1752,16 +1810,27 @@
         (palmFullState.step === 0 ? '그만두기' : '이전') + '</button></section>';
       return q;
     }
-    var r = palmState.res;
-    if (!r) {
-      if (palmState.photo) {
-        return '<section class="panel" id="palm-full">' +
-          '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">' +
-          '<p class="panel-k">사진을 올렸어요</p>' +
-          '<p class="panel-t">아래 <b>종합 풀이 보기</b>를 누르면 여섯 가지만 고르고 사진과 함께 풀이가 나와요.</p></section>';
-      }
-      return '';
+    if (palmState.aiLoading) {
+      return '<section class="panel" id="palm-full">' +
+        (palmState.photo ? '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">' : '') +
+        '<p class="panel-k">사진으로 본 손금 풀이</p>' +
+        '<p class="panel-t">사진 속 손금을 살펴보고 있어요. 잠시만 기다려 주세요.</p>' +
+        '<div class="pf-busy"><i></i><i></i><i></i></div></section>';
     }
+    if (palmState.ai) return palmAiHTML();
+    if (palmState.photo) {
+      return '<section class="panel" id="palm-full">' +
+        '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">' +
+        '<p class="panel-k">사진을 올렸어요</p>' +
+        (palmState.aiErr
+          ? '<p class="pf-err">' + esc(palmState.aiErr) + '</p>'
+          : '<p class="panel-t">아래 <b>사진으로 손금 분석하기</b>를 누르면 사진 속 손금을 보고 풀이를 써 드려요.</p>') +
+        '<button type="button" class="palm-book" data-act="analyze">' +
+        (palmState.aiErr ? '다시 분석하기' : '사진으로 손금 분석하기') + '</button>' +
+        '</section>';
+    }
+    var r = palmState.res;
+    if (!r) return '';
     var out = '<section class="panel" id="palm-full">';
     if (palmState.photo) out += '<img class="pf-photo" src="' + palmState.photo + '" alt="손바닥 사진">';
     var seed = 0, sum = 0;
@@ -1831,10 +1900,10 @@
       '</div>' +
       '<p class="pf-note">밝은 곳에서 손바닥을 펴고 그림자 없이 찍어 주세요. 사진은 이 폰에만 저장돼요</p>' +
       '</div>' +
-      '<button type="button" class="palm-book" id="palm-book">' +
-      (palmState.res ? '종합 풀이 다시 보기' : '종합 풀이 보기') + '</button>' +
       '<div id="palm-full-box">' + palmFullHTML() + '</div>' +
-      '<p class="foot">손금은 재미로 보는 풀이예요. 앱은 사진 속 선을 저절로 읽지 못해서, 여섯 가지만 고르면 풀이가 나와요</p>';
+      '<button type="button" class="palm-book" id="palm-book">' +
+      (palmFullState.step >= 0 ? '질문 그만두기' : (palmState.res ? '질문 풀이 다시 보기' : '사진 없이 질문으로 보기')) + '</button>' +
+      '<p class="foot">손금은 재미로 보는 풀이예요. 사진은 분석할 때만 AI로 보내고, 결과는 이 폰에만 저장돼요</p>';
   }
 
   function bindPalm() {
@@ -1882,9 +1951,13 @@
           cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
           var data = cv.toDataURL('image/jpeg', 0.72);
           palmState.photo = data;
-          palmFullState.step = 0;
+          palmState.ai = null;
+          palmState.aiErr = '';
+          palmState.aiLoading = false;
+          palmFullState.step = -1;
           palmFullState.ans = {};
           set('palm.photo', data);
+          set('palm.ai', '');
           refreshFull();
           var b = document.getElementById('palm-full');
           if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' });
@@ -1901,12 +1974,55 @@
     if (!book || !box) return;
     function refreshFull() {
       box.innerHTML = palmFullHTML();
-      book.textContent = palmState.res ? '종합 풀이 다시 보기' : '종합 풀이 보기';
+      book.textContent = palmFullState.step >= 0 ? '질문 그만두기' : (palmState.res ? '질문 풀이 다시 보기' : '사진 없이 질문으로 보기');
+    }
+    function analyzePalm() {
+      if (!palmState.photo || palmState.aiLoading) return;
+      var key = (typeof window !== 'undefined' && window.PALM_AI_KEY) ? String(window.PALM_AI_KEY).trim() : '';
+      if (!key) {
+        palmState.aiErr = '지금은 사진 분석을 쓸 수 없어요. 잠시 뒤에 다시 해 주세요.';
+        refreshFull();
+        return;
+      }
+      palmState.aiLoading = true;
+      palmState.aiErr = '';
+      palmFullState.step = -1;
+      refreshFull();
+      fetch(PALM_AI_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({
+          model: PALM_AI_MODEL,
+          temperature: 0.8,
+          max_tokens: 900,
+          messages: [{ role: 'user', content: [
+            { type: 'text', text: PALM_AI_PROMPT },
+            { type: 'image_url', image_url: { url: palmState.photo } }
+          ] }]
+        })
+      }).then(function (res) {
+        if (!res.ok) throw new Error('http ' + res.status);
+        return res.json();
+      }).then(function (d) {
+        var c = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+        var parsed = palmAiParse(c);
+        if (!parsed) throw new Error('parse');
+        palmState.ai = parsed;
+        palmState.aiLoading = false;
+        set('palm.ai', JSON.stringify(parsed));
+        refreshFull();
+        var b = document.getElementById('palm-full');
+        if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' });
+      }).catch(function () {
+        palmState.aiLoading = false;
+        palmState.aiErr = '지금 분석 연결이 잘 안 됐어요. 잠시 뒤에 다시 눌러 주세요.';
+        refreshFull();
+      });
     }
     book.addEventListener('click', function () {
-      if (palmState.res && palmFullState.step < 0) {
-        var r = document.getElementById('palm-full');
-        if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+      if (palmFullState.step >= 0) {
+        palmFullState.step = -1;
+        refreshFull();
         return;
       }
       palmFullState.step = 0;
@@ -1935,6 +2051,11 @@
         return;
       }
       var act = t.getAttribute('data-act');
+      if (act === 'analyze' || act === 'reanalyze') {
+        if (act === 'reanalyze') { palmState.ai = null; set('palm.ai', ''); }
+        analyzePalm();
+        return;
+      }
       if (act === 'back') {
         if (palmFullState.step <= 0) palmFullState.step = -1;
         else palmFullState.step--;
@@ -1969,6 +2090,7 @@
       palmState.line = get('palm.line') || 'life'; palmState.hand = get('palm.hand') || 'right';
       palmState.res = palmFullLoad(); palmFullState.step = -1;
       palmState.photo = get('palm.photo') || null;
+      palmState.ai = palmAiLoad(); palmState.aiLoading = false; palmState.aiErr = '';
       view.innerHTML = renderPalm(); bindPalm();
     }
     else { view.innerHTML = renderSaju(); bindSaju(); }
