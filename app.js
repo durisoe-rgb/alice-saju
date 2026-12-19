@@ -2468,11 +2468,44 @@
       barIO.observe(b);
     }
   }
+  /* 해석 글 가독성: 본문의 첫 문장·따옴표 문구·문장부호를 규칙적으로 강조 (브라우저 DOM에서만) */
+  var PT_SEL = '.panel-t,.script-s,.pf-q,.pf-close,.mbti-note,.line>span:not(.mark),.pf-k';
+  function prettyTxt(t) {
+    if (!t || t.length < 6) return t;
+    function mark(x) {
+      x = x.replace(/(“[^”]{1,80}”|‘[^’]{1,80}’|"[^"]{1,80}")/g, '<span class="pq">$1</span>');
+      x = x.replace(/([?!…]+)/g, '<span class="pmark">$1</span>');
+      x = x.replace(/(\d),(\d)/g, '$1\u0001$2');
+      x = x.replace(/,/g, '<span class="pcomma">,</span>');
+      return x.replace(/\u0001/g, ',');
+    }
+    var m = /^([\s\S]{2,120}?[.?!])(?=\s|$)/.exec(t), lead = '', rest = t;
+    if (m) { lead = m[1]; rest = t.slice(lead.length); }
+    return (lead ? '<span class="lead">' + mark(lead) + '</span>' : '') + mark(rest);
+  }
+  function prettyHTML(html) {
+    var parts = String(html).split(/(<[^>]*>)/), i;
+    for (i = 0; i < parts.length; i++) if (i % 2 === 0 && parts[i]) parts[i] = prettyTxt(parts[i]);
+    return parts.join('');
+  }
+  function prettifyView(root) {
+    if (!root || !root.querySelectorAll) return;
+    var els = root.querySelectorAll(PT_SEL), i;
+    for (i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.getAttribute('data-pt')) continue;
+      el.setAttribute('data-pt', '1');
+      var h = el.innerHTML;
+      if (h) el.innerHTML = prettyHTML(h);
+    }
+  }
+
   function watchBars() {
-    armBars();
     var root = document.getElementById('view');
+    armBars();
+    prettifyView(root);
     if (root && window.MutationObserver && !barMO) {
-      barMO = new window.MutationObserver(function () { armBars(); });
+      barMO = new window.MutationObserver(function () { armBars(); prettifyView(root); });
       barMO.observe(root, { childList: true, subtree: true });
     }
   }
