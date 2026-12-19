@@ -551,10 +551,18 @@
     var cls = 'tarot-card' + (o && o.show ? ' show' : '');
     var tag = o && o.button ? 'button' : 'div';
     var s = '<div class="tarot-hold"><' + tag + (o && o.button ? ' id="drawBtn" aria-label="카드 뽑기"' : '') + ' class="' + cls + '">';
+    var nn = (idx < 10 ? '0' : '') + idx;
     s += '<div class="face back">' + tarotBackSvg() + '</div>';
     s += '<div class="face front"><span class="tc-frame"></span>' +
       (o && o.show
-        ? '<div class="tc-body"><div class="tc-num">' + TAROT_ROMAN[idx] + '</div>' +
+        ? '<div class="tc-illo">' +
+            '<img class="tc-img" src="tarot/' + nn + '.jpg" alt="' + t.n + ' 타로 카드 그림" draggable="false"' +
+              ' onload="this.parentNode.classList.add(\'loaded\')"' +
+              ' onerror="this.parentNode.style.display=\'none\'">' +
+            '<div class="tc-numtop">' + TAROT_ROMAN[idx] + '</div>' +
+            '<div class="tc-cap"><div class="tc-title">' + t.n + '</div><div class="tc-key">' + t.k + '</div></div>' +
+          '</div>' +
+          '<div class="tc-body"><div class="tc-num">' + TAROT_ROMAN[idx] + '</div>' +
           '<div class="tc-art"><svg class="tc-svg" viewBox="0 0 120 120" aria-hidden="true">' + tarotArt(idx) + '</svg></div>' +
           '<div><div class="tc-rule"></div><div class="tc-title">' + t.n + '</div><div class="tc-key">' + t.k + '</div></div></div>'
         : '<div class="tc-body"><div class="tc-num">?</div><div class="tc-art"><svg class="tc-svg" viewBox="0 0 120 120" aria-hidden="true">' +
