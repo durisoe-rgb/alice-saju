@@ -2077,7 +2077,7 @@
   }
 
   /* ---------- 사진 손금 AI 분석 ---------- */
-  var PALM_AI_URL = 'https://api.groq.com/openai/v1/chat/completions';
+  var PALM_AI_URL = '/api/palm';
   var PALM_AI_MODEL = 'qwen/qwen3.8-27b';
   var PALM_AI_PROMPT = '당신은 사진 속 손바닥을 보고 손금을 봐 주는 따뜻한 손금 상담가예요. 사진에서 보이는 손바닥의 선을 유심히 살펴보고 아래 JSON 형식만 정확히 출력하세요. 설명이나 마크다운 코드블록은 넣지 마세요.\n' +
     '{"scores":[생명선,두뇌선,감정선,운명선,재물선,손바닥 모양 점수(각 0~10 숫자)],"items":[["생명선","풀이"],["두뇌선","풀이"],["감정선","풀이"],["운명선","풀이"],["재물선","풀이"],["손바닥 모양","풀이"]],"close":"마지막 한 마디"}\n' +
@@ -2352,19 +2352,13 @@
     }
     function analyzePalm() {
       if (!palmState.photo || palmState.aiLoading) return;
-      var key = (typeof window !== 'undefined' && window.PALM_AI_KEY) ? String(window.PALM_AI_KEY).trim() : '';
-      if (!key) {
-        palmState.aiErr = '지금은 사진 분석을 쓸 수 없어요. 잠시 뒤에 다시 해 주세요.';
-        refreshFull();
-        return;
-      }
       palmState.aiLoading = true;
       palmState.aiErr = '';
       palmFullState.step = -1;
       refreshFull();
       fetch(PALM_AI_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: PALM_AI_MODEL,
           temperature: 0.8,
